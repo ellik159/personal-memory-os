@@ -1,0 +1,42 @@
+{
+  "name": "personal-memory-os",
+  "version": "0.1.0",
+  "description": "Sistema de memoria personal universal con MCP remoto y API REST sobre Cloudflare Workers",
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit && npm run lint && vitest run",
+    "lint": "eslint src tests --ext .ts",
+    "format": "prettier --write .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:migrate": "wrangler d1 migrations apply personal-memory-db",
+    "db:migrate:local": "wrangler d1 migrations apply personal-memory-db --local"
+  },
+  "dependencies": {
+    "@hono/zod-validator": "^0.9.1",
+    "@modelcontextprotocol/hono": "^2.0.2",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "hono": "^4.6.14",
+    "jose": "^5.9.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.5.0",
+    "@cloudflare/workers-types": "^4.20241218.0",
+    "@types/node": "^22.10.0",
+    "@typescript-eslint/eslint-plugin": "^8.18.0",
+    "@typescript-eslint/parser": "^8.18.0",
+    "eslint": "^9.17.0",
+    "prettier": "^3.4.0",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.18.0",
+    "vitest": "^2.1.0",
+    "wrangler": "^3.95.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

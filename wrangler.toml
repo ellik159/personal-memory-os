@@ -1,0 +1,35 @@
+name = "personal-memory-os"
+main = "src/index.ts"
+compatibility_date = "2024-12-18"
+compatibility_flags = ["nodejs_compat"]
+
+# Plan gratuito: Workers Free
+# Límites: 100.000 requests/día, 10 ms CPU/invocación
+
+[[d1_databases]]
+binding = "DB"
+database_name = "personal-memory-db"
+database_id = "43eadc9c-32ce-42e3-baf2-01b1ca55a414"
+
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "b52f888c7a1242cd8594932f2fb2672d"
+
+[vars]
+KEY_VERSION = "v1"
+NODE_ENV = "production"
+
+# Secrets (no incluir aquí; usar wrangler secret put):
+# ENCRYPTION_KEY        - clave AES-256 en formato base64url
+# SEARCH_HMAC_KEY       - clave HMAC-SHA256 en base64url para índices ciegos
+# JWT_SECRET            - clave para firmar JWT
+# GITHUB_CLIENT_ID      - OAuth App GitHub
+# GITHUB_CLIENT_SECRET  - OAuth App GitHub
+# ALLOWED_GITHUB_USER_ID - ID numérico de usuario GitHub autorizado
+
+[observability.logs]
+enabled = true
+
+[[migrations]]
+tag = "v1"
+new_classes = []
