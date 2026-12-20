@@ -458,7 +458,7 @@ const HTML = `<!DOCTYPE html>
       const data = await res.json();
       const el = document.getElementById('token-' + id);
       if (data.clientSecret) {
-        el.textContent = 'Client ID: ' + data.clientId + '\nClient Secret: ' + data.clientSecret;
+        el.textContent = 'Client ID: ' + data.clientId + '\\nClient Secret: ' + data.clientSecret;
       } else {
         el.textContent = 'Error: ' + (data.error || 'unknown');
       }
