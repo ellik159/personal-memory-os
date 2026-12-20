@@ -161,6 +161,7 @@ export type AppEnv = {
   EMBEDDINGS_DIMENSIONS?: string;
   EMBEDDINGS_DAILY_BUDGET?: string;
   AUDIT_RETENTION_DAYS?: string;
+  APP_NAME?: string;
 };
 
 export type AuthenticatedContext = {

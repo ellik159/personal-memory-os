@@ -83,11 +83,12 @@ function copyWranglerExample() {
   log('Created wrangler.toml from example.');
 }
 
-function updateWranglerToml(workerName, kvId) {
+function updateWranglerToml(workerName, kvId, appName) {
   const path = resolve(ROOT, 'wrangler.toml');
   let content = readFileSync(path, 'utf8');
   content = content.replace(/^name = "<your-worker-name>"/m, `name = "${workerName}"`);
   content = content.replace(/^id = "<your-kv-namespace-id>"/m, `id = "${kvId}"`);
+  content = content.replace(/^APP_NAME = ".+"/m, `APP_NAME = "${appName}"`);
   writeFileSync(path, content);
   log('Updated wrangler.toml.');
 }
@@ -130,13 +131,14 @@ async function main() {
   ensureWranglerLogin();
 
   const workerName = await question('Worker name', 'personal-memory-os');
+  const appName = await question('App name', 'personal-memory-os');
   copyWranglerExample();
 
   log('Creating KV namespace AUTH_KV...');
   const kvId = createKvNamespace(workerName);
   log(`KV namespace created: ${kvId}`);
 
-  updateWranglerToml(workerName, kvId);
+  updateWranglerToml(workerName, kvId, appName);
 
   log('\n--- Cryptographic secrets ---');
   const encryptionKey = generateBase64Url(32);

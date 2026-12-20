@@ -2,6 +2,7 @@ node_modules/
 .wrangler/
 dist/
 .dev.vars
+wrangler.toml
 *.log
 .env
 .env.local

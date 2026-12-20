@@ -60,11 +60,12 @@ export default {
     };
 
     // OAuth discovery documents for remote MCP (RFC 9728 / RFC 8414)
+    const appName = env.APP_NAME ?? 'Personal Memory OS';
     const metadataResponse = oauthMetadataResponse(request, {
       resourceServerUrl: mcpUrl,
       oauthMetadata,
       scopesSupported: ['mcp', 'memory:read', 'memory:write'],
-      resourceName: 'Personal Memory OS',
+      resourceName: appName,
     });
     if (metadataResponse) {
       return metadataResponse;
@@ -77,7 +78,7 @@ export default {
           resource: mcpUrl.href,
           authorization_servers: [baseUrl],
           scopes_supported: ['mcp', 'memory:read', 'memory:write'],
-          resource_name: 'Personal Memory OS',
+          resource_name: appName,
         }),
         {
           status: 200,

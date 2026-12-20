@@ -24,6 +24,10 @@ export type AuthResult =
 export class AuthService {
   constructor(private readonly env: AuthEnv) {}
 
+  private appName(): string {
+    return this.env.APP_NAME ?? 'personal-memory-os';
+  }
+
   async createLoginUrl(
     baseUrl: string,
     redirectPath = '/web',
@@ -79,7 +83,7 @@ export class AuthService {
       headers: {
         Authorization: `Bearer ${tokenData.access_token}`,
         Accept: 'application/vnd.github+json',
-        'User-Agent': 'personal-memory-os',
+        'User-Agent': this.appName(),
         'X-GitHub-Api-Version': '2022-11-28',
       },
     });
@@ -110,8 +114,8 @@ export class AuthService {
     try {
       const secret = new TextEncoder().encode(this.env.JWT_SECRET);
       const { payload } = await jose.jwtVerify(token, secret, {
-        audience: 'personal-memory-os',
-        issuer: 'personal-memory-os',
+        audience: this.appName(),
+        issuer: this.appName(),
       });
 
       const userId = payload.sub;
@@ -216,8 +220,8 @@ export class AuthService {
     })
       .setProtectedHeader({ alg: 'HS256' })
       .setSubject(ctx.userId)
-      .setAudience('personal-memory-os')
-      .setIssuer('personal-memory-os')
+      .setAudience(this.appName())
+      .setIssuer(this.appName())
       .setIssuedAt()
       .setExpirationTime(`${TOKEN_TTL_SECONDS}s`)
       .sign(secret);

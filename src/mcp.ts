@@ -62,8 +62,9 @@ class PmosTokenVerifier {
 
   async verifyAccessToken(token: string): Promise<AuthInfo> {
     const secret = new TextEncoder().encode(this.env.JWT_SECRET);
+    const appName = this.env.APP_NAME ?? 'personal-memory-os';
     const { payload } = await jose.jwtVerify(token, secret, {
-      audience: 'personal-memory-os',
+      audience: appName,
     });
 
     const userId = payload.sub;
@@ -136,7 +137,7 @@ function createMcpServer(
   env: AppEnv,
 ): McpServer {
   const server = new McpServer({
-    name: 'personal-memory-os',
+    name: env.APP_NAME ?? 'personal-memory-os',
     version: '0.1.0',
   });
   const actor = authCtx.userId;

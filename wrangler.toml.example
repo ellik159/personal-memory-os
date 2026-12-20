@@ -17,6 +17,8 @@ id = "<your-kv-namespace-id>"
 binding = "AI"
 
 [vars]
+# Application name used for JWT audience/issuer, User-Agent, and MCP server metadata.
+APP_NAME = "personal-memory-os"
 KEY_VERSION = "v1"
 NODE_ENV = "production"
 # Semantic embeddings are disabled by default. Set to "true" to enable after reviewing privacy/cost implications.
