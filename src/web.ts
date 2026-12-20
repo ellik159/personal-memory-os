@@ -248,14 +248,42 @@ const HTML = `<!DOCTYPE html>
         }
         const items = data.items || [];
         for (const m of items) memoryCache[m.id] = m;
-        list.innerHTML = items.map(m => {
-          const safeId = escapeHtml(m.id).replace(/'/g, '&#39;');
-          return '<div class="memory-item" onclick="showDetailId(\\'' + safeId + '\\')">' +
-            '<div class="row"><strong>' + escapeHtml(m.title) + '</strong><span class="sensitivity-' + escapeHtml(m.sensitivityLevel) + '">' + escapeHtml(m.sensitivityLevel) + '</span></div>' +
-            '<div>' + escapeHtml(m.namespace) + ' / ' + escapeHtml(m.category) + ' / ' + escapeHtml(m.subcategory) + ' / ' + escapeHtml(m.logicalKey) + '</div>' +
-            '<div>' + (m.tags || []).map(t => '<span class="tag">' + escapeHtml(t) + '</span>').join('') + '</div>' +
-            '</div>';
-        }).join('') || '<p>No results</p>';
+        list.innerHTML = '';
+        if (items.length === 0) {
+          list.innerHTML = '<p>No results</p>';
+          return;
+        }
+        for (const m of items) {
+          const div = document.createElement('div');
+          div.className = 'memory-item';
+          div.addEventListener('click', () => showDetailId(m.id));
+
+          const row = document.createElement('div');
+          row.className = 'row';
+          const title = document.createElement('strong');
+          title.textContent = m.title;
+          row.appendChild(title);
+          const sens = document.createElement('span');
+          sens.className = 'sensitivity-' + (m.sensitivityLevel || 'medium');
+          sens.textContent = m.sensitivityLevel || 'medium';
+          row.appendChild(sens);
+          div.appendChild(row);
+
+          const meta = document.createElement('div');
+          meta.textContent = [m.namespace, m.category, m.subcategory, m.logicalKey].map(x => x || '').join(' / ');
+          div.appendChild(meta);
+
+          const tags = document.createElement('div');
+          for (const t of m.tags || []) {
+            const span = document.createElement('span');
+            span.className = 'tag';
+            span.textContent = t;
+            tags.appendChild(span);
+          }
+          div.appendChild(tags);
+
+          list.appendChild(div);
+        }
       } catch (e) {
         console.error('loadMemories failed', e);
         list.innerHTML = '<p class="error">Network error loading memories</p>';
