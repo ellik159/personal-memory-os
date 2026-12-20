@@ -182,25 +182,41 @@ const HTML = `<!DOCTYPE html>
     }
 
     function consumeSessionToken() {
-      const params = new URLSearchParams(location.search);
-      const session = params.get('session');
-      if (session) {
-        localStorage.setItem('pmos_token', session);
-        token = session;
-        params.delete('session');
-        const newUrl = location.pathname + (params.toString() ? '?' + params.toString() : '') + location.hash;
-        history.replaceState(null, '', newUrl);
+      try {
+        const params = new URLSearchParams(location.search);
+        const session = params.get('session');
+        if (session) {
+          localStorage.setItem('pmos_token', session);
+          token = session;
+          params.delete('session');
+          const newUrl = location.pathname + (params.toString() ? '?' + params.toString() : '') + location.hash;
+          history.replaceState(null, '', newUrl);
+        }
+      } catch (e) {
+        console.error('Failed to consume session token', e);
       }
     }
 
     async function checkAuth() {
-      const res = await api('/api/v1/me');
-      if (res.ok) {
-        document.getElementById('loginPrompt').classList.add('hidden');
-        document.getElementById('mcpUrl').textContent = location.origin + '/mcp';
-        showSection('memories');
-      } else {
-        document.getElementById('loginPrompt').classList.remove('hidden');
+      const loginPrompt = document.getElementById('loginPrompt');
+      try {
+        const res = await api('/api/v1/me');
+        if (res.ok) {
+          loginPrompt.classList.add('hidden');
+          document.getElementById('mcpUrl').textContent = location.origin + '/mcp';
+          showSection('memories');
+          return;
+        }
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem('pmos_token');
+          token = '';
+        }
+        loginPrompt.classList.remove('hidden');
+        loginPrompt.querySelector('p').textContent = 'You are not signed in. ' + (res.status === 401 ? 'Session expired. ' : '') + 'Sign in with GitHub to manage your memory.';
+      } catch (e) {
+        console.error('Auth check failed', e);
+        loginPrompt.classList.remove('hidden');
+        loginPrompt.querySelector('p').textContent = 'Network error. Please reload and try again.';
       }
     }
 
@@ -478,8 +494,8 @@ export function createWebApp(): Hono<{ Bindings: AppEnv }> {
   const app = new Hono<{ Bindings: AppEnv }>();
 
   app.get('/', (c) => c.redirect('/web'));
-  app.get('/web', (c) => c.html(HTML));
-  app.get('/web/index.html', (c) => c.html(HTML));
+  app.get('/web', (c) => c.html(HTML, { headers: { 'Cache-Control': 'no-store, max-age=0, must-revalidate' } }));
+  app.get('/web/index.html', (c) => c.html(HTML, { headers: { 'Cache-Control': 'no-store, max-age=0, must-revalidate' } }));
 
   return app;
 }
