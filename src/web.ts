@@ -163,9 +163,11 @@ const HTML = `<!DOCTYPE html>
   </main>
 
   <script>
+    console.log('[PMOS] panel script start');
     let currentMemory = null;
     let token = localStorage.getItem('pmos_token') || '';
     const memoryCache = {};
+    console.log('[PMOS] initial token length', token.length);
 
     function api(path, opts = {}) {
       const headers = { ...opts.headers, 'Content-Type': 'application/json' };
@@ -182,25 +184,31 @@ const HTML = `<!DOCTYPE html>
     }
 
     function consumeSessionToken() {
+      console.log('[PMOS] consumeSessionToken called, search:', location.search.length);
       try {
         const params = new URLSearchParams(location.search);
         const session = params.get('session');
+        console.log('[PMOS] session param present:', !!session);
         if (session) {
           localStorage.setItem('pmos_token', session);
           token = session;
+          console.log('[PMOS] token stored, length', token.length);
           params.delete('session');
           const newUrl = location.pathname + (params.toString() ? '?' + params.toString() : '') + location.hash;
           history.replaceState(null, '', newUrl);
+          console.log('[PMOS] url cleaned');
         }
       } catch (e) {
-        console.error('Failed to consume session token', e);
+        console.error('[PMOS] Failed to consume session token', e);
       }
     }
 
     async function checkAuth() {
+      console.log('[PMOS] checkAuth called, token length', token.length);
       const loginPrompt = document.getElementById('loginPrompt');
       try {
         const res = await api('/api/v1/me');
+        console.log('[PMOS] /api/v1/me status', res.status);
         if (res.ok) {
           loginPrompt.classList.add('hidden');
           document.getElementById('mcpUrl').textContent = location.origin + '/mcp';
@@ -214,7 +222,7 @@ const HTML = `<!DOCTYPE html>
         loginPrompt.classList.remove('hidden');
         loginPrompt.querySelector('p').textContent = 'You are not signed in. ' + (res.status === 401 ? 'Session expired. ' : '') + 'Sign in with GitHub to manage your memory.';
       } catch (e) {
-        console.error('Auth check failed', e);
+        console.error('[PMOS] Auth check failed', e);
         loginPrompt.classList.remove('hidden');
         loginPrompt.querySelector('p').textContent = 'Network error. Please reload and try again.';
       }
