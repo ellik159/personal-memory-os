@@ -181,8 +181,20 @@ const HTML = `<!DOCTYPE html>
       if (id === 'audit') loadAudit();
     }
 
+    function consumeSessionToken() {
+      const params = new URLSearchParams(location.search);
+      const session = params.get('session');
+      if (session) {
+        localStorage.setItem('pmos_token', session);
+        token = session;
+        params.delete('session');
+        const newUrl = location.pathname + (params.toString() ? '?' + params.toString() : '') + location.hash;
+        history.replaceState(null, '', newUrl);
+      }
+    }
+
     async function checkAuth() {
-      const res = await fetch('/auth/me', { credentials: 'same-origin' });
+      const res = await api('/api/v1/me');
       if (res.ok) {
         document.getElementById('loginPrompt').classList.add('hidden');
         document.getElementById('mcpUrl').textContent = location.origin + '/mcp';
@@ -456,6 +468,7 @@ const HTML = `<!DOCTYPE html>
       loadAudit();
     }
 
+    consumeSessionToken();
     checkAuth();
   </script>
 </body>

@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import { deleteCookie, getCookie } from 'hono/cookie';
 import { AppEnv, AuthenticatedContext, ClientScope, SensitivityLevel } from './types';
 import * as jose from 'jose';
 
@@ -259,15 +259,10 @@ export function createAuthRouter(auth: AuthService): Hono<{ Bindings: AuthEnv }>
       return c.redirect(`/oauth/continue?req=${encodeURIComponent(result.oauthRequestId)}`);
     }
 
-    setCookie(c, 'pmos_session', result.token, {
-      httpOnly: true,
-      secure: c.env.NODE_ENV === 'production',
-      sameSite: 'Lax',
-      path: '/',
-      maxAge: TOKEN_TTL_SECONDS,
-    });
-
-    return c.redirect(result.redirectPath);
+    // Pass the session token in the redirect URL so the web panel can store it
+    // in localStorage. This avoids cookie-restriction issues across browsers.
+    const separator = result.redirectPath.includes('?') ? '&' : '?';
+    return c.redirect(`${result.redirectPath}${separator}session=${encodeURIComponent(result.token)}`);
   });
 
   router.post('/logout', (c) => {
