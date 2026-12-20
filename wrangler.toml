@@ -20,7 +20,7 @@ binding = "AI"
 KEY_VERSION = "v1"
 NODE_ENV = "production"
 # Semantic embeddings are disabled by default. Set to "true" to enable after reviewing privacy/cost implications.
-EMBEDDINGS_ENABLED = "false"
+EMBEDDINGS_ENABLED = "true"
 EMBEDDINGS_MODEL = "@cf/baai/bge-m3"
 EMBEDDINGS_DIMENSIONS = "1024"
 EMBEDDINGS_DAILY_BUDGET = "5000"

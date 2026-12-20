@@ -232,4 +232,4 @@ Véase `AGENTS_INSTRUCTIONS.md`.
 
 ## Licencia
 
-Proyecto privado. Uso exclusivo del propietario.
+MIT. Véase [LICENSE](LICENSE).
