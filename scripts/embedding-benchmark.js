@@ -7,7 +7,7 @@ import { connect } from '@tidbcloud/serverless';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const BASE_URL = 'https://personal-memory-os.saltonube99.workers.dev';
+const BASE_URL = process.env.BASE_URL || 'https://<your-worker-name>.<your-subdomain>.workers.dev';
 const NAMESPACE = '__embedding_test__';
 
 async function loadToken() {

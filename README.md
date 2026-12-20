@@ -2,15 +2,13 @@
 
 A universal, persistent, portable, and owner-controlled personal memory system, accessible from any AI agent via remote MCP and a versioned REST API. Runs on the free tiers of Cloudflare Workers and TiDB Cloud.
 
-Public demo: `https://personal-memory-os.saltonube99.workers.dev`
-
 ## Status
 
 - Code implemented and validated with `npm run check`.
-- Infrastructure deployed on Cloudflare (Worker, KV, AI binding, cryptographic secrets).
+- Infrastructure deploys on Cloudflare (Worker, KV, AI binding, cryptographic secrets).
 - TiDB Cloud Starter database connected and migrated.
 - Hybrid retrieval engine: structural + lexical + relational + optional semantic search.
-- Embeddings enabled by default for `low`-sensitivity memories.
+- Embeddings disabled by default; enable only after reviewing privacy/cost implications.
 
 ## Architecture
 
@@ -53,7 +51,7 @@ Public demo: `https://personal-memory-os.saltonube99.workers.dev`
 3. **Relational**: limited neighbor expansion through `memory_relationships`.
 4. **Semantic** (optional): `bge-m3` embeddings via Workers AI + `VEC_COSINE_DISTANCE` on TiDB vector search.
 
-Semantic search is enabled by default and only indexes memories with `sensitivityLevel: low`. Sensitive queries and contents are never sent to Workers AI.
+Semantic search is disabled by default and only indexes memories with `sensitivityLevel: low`. Sensitive queries and contents are never sent to Workers AI.
 
 ## Security
 
@@ -66,8 +64,37 @@ Semantic search is enabled by default and only indexes memories with `sensitivit
 - IP-based rate limiting with KV.
 - Parameterized SQL; no arbitrary SQL execution exposed.
 - Embeddings are treated as derived sensitive data; only `low`-sensitivity content is indexed.
+- Audit logs are automatically purged after `AUDIT_RETENTION_DAYS` (default 120 days).
 
 Visible metadata in TiDB Cloud: id, namespace, category, subcategory, logical_key, tags, source, sensitivity_level, confidence_level, dates, status, version. All contents are encrypted before leaving the Worker.
+
+## Quick start
+
+The fastest way to deploy your own instance:
+
+```bash
+nvm use 20 # or 24
+npm install
+npx wrangler login
+node scripts/setup.js
+```
+
+The script will:
+
+1. Create a Cloudflare KV namespace.
+2. Generate cryptographic secrets.
+3. Ask for your TiDB Cloud connection URL.
+4. Ask for your GitHub OAuth App credentials and allowed GitHub user ID.
+5. Upload all secrets to Wrangler.
+6. Deploy the Worker.
+7. Apply database migrations.
+
+You still need to manually create:
+
+- A **TiDB Cloud Serverless** cluster (free tier) and application user.
+- A **GitHub OAuth App** for authentication.
+
+Replace `<your-worker-name>` and `<your-subdomain>` in the examples below with your actual Cloudflare values.
 
 ## Local setup
 
@@ -87,18 +114,6 @@ npm run check
 4. Ensure the **Spending Limit** is set to **0 USD**.
 5. Create the database `personal_memory_os` and an application user with minimal privileges (`SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE`, `INDEX`, `DROP`, `ALTER`).
 6. Save the public connection string (`mysql://...`).
-7. Add it as a secret:
-
-```bash
-npx wrangler secret put DATABASE_URL
-```
-
-For local development:
-
-```bash
-# Edit .dev.vars
-DATABASE_URL=mysql://user:password@host.gateway.cloudtifregion.com:4000/personal_memory_os
-```
 
 ## Migrations
 
@@ -111,54 +126,57 @@ npm run db:migrate
 Apply in production (uses Wrangler secret):
 
 ```bash
-npx wrangler secret put DATABASE_URL
 npm run db:migrate
 ```
 
 Migrations are idempotent and track their version in `schema_migrations`.
 
-## Deployment
+## Manual deployment
 
-### 1. Resources already created
+If you prefer not to use `scripts/setup.js`:
 
-- KV namespace `AUTH_KV`
-- Worker `personal-memory-os` at `https://personal-memory-os.saltonube99.workers.dev`
-- AI binding `AI`
-- Cron trigger every 10 minutes for `embedding_jobs`
-- Secrets: `DATABASE_URL`, `ENCRYPTION_KEY`, `SEARCH_HMAC_KEY`, `JWT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `ALLOWED_GITHUB_USER_ID`
+1. Copy `wrangler.toml.example` to `wrangler.toml` and fill in your values.
+2. Create the KV namespace:
+   ```bash
+   npx wrangler kv:namespace create AUTH_KV
+   ```
+3. Set all required secrets:
+   ```bash
+   npx wrangler secret put DATABASE_URL
+   npx wrangler secret put ENCRYPTION_KEY
+   npx wrangler secret put SEARCH_HMAC_KEY
+   npx wrangler secret put JWT_SECRET
+   npx wrangler secret put GITHUB_CLIENT_ID
+   npx wrangler secret put GITHUB_CLIENT_SECRET
+   npx wrangler secret put ALLOWED_GITHUB_USER_ID
+   ```
+4. Deploy:
+   ```bash
+   npm run deploy
+   ```
+5. Apply migrations:
+   ```bash
+   npm run db:migrate
+   ```
 
-### 2. Configure GitHub OAuth App
+## GitHub OAuth App
 
 1. Go to GitHub → Settings → Developer settings → OAuth Apps → New OAuth App.
 2. Application name: `Personal Memory OS`
-3. Homepage URL: `https://personal-memory-os.saltonube99.workers.dev`
-4. Authorization callback URL: `https://personal-memory-os.saltonube99.workers.dev/auth/github/callback`
+3. Homepage URL: `https://<your-worker-name>.<your-subdomain>.workers.dev`
+4. Authorization callback URL: `https://<your-worker-name>.<your-subdomain>.workers.dev/auth/github/callback`
 5. Register and copy Client ID and Client Secret.
 6. Get your GitHub user ID: `curl https://api.github.com/users/<your-username>` → field `id`.
-
-Configure the secrets if you change them:
-
-```bash
-npx wrangler secret put GITHUB_CLIENT_ID
-npx wrangler secret put GITHUB_CLIENT_SECRET
-npx wrangler secret put ALLOWED_GITHUB_USER_ID
-```
-
-Redeploy:
-
-```bash
-npm run deploy
-```
 
 ## Usage
 
 ### Web panel
 
-Open `https://personal-memory-os.saltonube99.workers.dev/web` and sign in with GitHub.
+Open `https://<your-worker-name>.<your-subdomain>.workers.dev/web` and sign in with GitHub.
 
 ### Connect MCP clients
 
-MCP URL: `https://personal-memory-os.saltonube99.workers.dev/mcp`
+MCP URL: `https://<your-worker-name>.<your-subdomain>.workers.dev/mcp`
 
 OAuth discovery documents:
 
@@ -182,15 +200,15 @@ Main endpoints:
 - `GET /api/v1/clients`
 - `GET /api/v1/audit`
 
-## Enable semantic search (enabled by default)
+## Enable semantic search
 
 Semantic search is controlled by the variable:
 
 ```bash
-# Disable
+# Disable (default)
 EMBEDDINGS_ENABLED=false
 
-# Enable (default)
+# Enable
 EMBEDDINGS_ENABLED=true
 ```
 
@@ -215,6 +233,7 @@ node scripts/benchmark.js --count 100 --cleanup
 Embedding benchmark:
 
 ```bash
+# Set BASE_URL in scripts/embedding-benchmark.js to your deployed URL
 node scripts/embedding-benchmark.js
 ```
 
@@ -233,7 +252,7 @@ Everything runs on free tiers:
 
 - **Cloudflare Workers Free**: 100,000 requests/day, 10 ms CPU/invocation.
 - **Cloudflare KV Free**: 100K reads/day, 1K writes/day, 1GB storage.
-- **Cloudflare Workers AI Free**: limited neurons/day; embeddings are enabled but budgeted.
+- **Cloudflare Workers AI Free**: limited neurons/day; embeddings are disabled by default and budgeted when enabled.
 - **TiDB Cloud Starter Free**: 5 GiB row storage, 5 GiB columnar storage, 50M RU/month per instance; includes vector search.
 
 Expected cost: **0 €/month** within free limits. If RU runs out, TiDB throttles the instance until the next month; no charge if the spending limit is 0 USD. Semantic search has a configurable daily budget (`EMBEDDINGS_DAILY_BUDGET`) and degrades gracefully if exhausted.

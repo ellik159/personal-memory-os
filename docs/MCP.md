@@ -3,7 +3,7 @@
 ## Endpoint
 
 ```
-https://personal-memory-os.saltonube99.workers.dev/mcp
+https://<your-worker-name>.<your-subdomain>.workers.dev/mcp
 ```
 
 Transport: Streamable HTTP (MCP specification 2025-06-18).
@@ -11,13 +11,13 @@ Authentication: OAuth 2.0 with GitHub, or a JWT client Bearer token.
 
 ## OAuth discovery
 
-- `GET https://personal-memory-os.saltonube99.workers.dev/.well-known/oauth-protected-resource`
-- `GET https://personal-memory-os.saltonube99.workers.dev/.well-known/oauth-protected-resource/mcp`
-- `GET https://personal-memory-os.saltonube99.workers.dev/.well-known/oauth-authorization-server`
+- `GET https://<your-worker-name>.<your-subdomain>.workers.dev/.well-known/oauth-protected-resource`
+- `GET https://<your-worker-name>.<your-subdomain>.workers.dev/.well-known/oauth-protected-resource/mcp`
+- `GET https://<your-worker-name>.<your-subdomain>.workers.dev/.well-known/oauth-authorization-server`
 
 ## Obtaining a client token
 
-1. Sign in to the web panel with GitHub: `https://personal-memory-os.saltonube99.workers.dev/web`
+1. Sign in to the web panel with GitHub: `https://<your-worker-name>.<your-subdomain>.workers.dev/web`
 2. Go to the "Agents" tab.
 3. Create a client with the required scopes (`memory:read`, `memory:write`).
 4. Click "Generate secret" and copy the displayed token.
@@ -28,7 +28,7 @@ Authentication: OAuth 2.0 with GitHub, or a JWT client Bearer token.
 
 1. Create a client in the web panel and note the `Client ID` and `Client Secret`.
 2. In ChatGPT → Settings → Apps → Build a GPT / Custom MCP connector.
-3. MCP server URL: `https://personal-memory-os.saltonube99.workers.dev/mcp`
+3. MCP server URL: `https://<your-worker-name>.<your-subdomain>.workers.dev/mcp`
 4. Select "Use your own OAuth client credentials".
 5. Enter:
    - Callback URL: the one provided by ChatGPT.
@@ -60,7 +60,7 @@ import { Client } from '@modelcontextprotocol/client';
 const client = new Client({ name: 'my-agent', version: '1.0.0' });
 await client.connect(
   new WebStandardStreamableHTTPClientTransport(
-    new URL('https://personal-memory-os.saltonube99.workers.dev/mcp'),
+    new URL('https://<your-worker-name>.<your-subdomain>.workers.dev/mcp'),
     { authProvider: { getBearerToken: async () => '<token>' } }
   )
 );

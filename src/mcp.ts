@@ -55,7 +55,10 @@ const SENSITIVITY_ORDER: Record<SensitivityLevel, number> = {
 };
 
 class PmosTokenVerifier {
-  constructor(private readonly env: AppEnv) {}
+  constructor(
+    private readonly env: AppEnv,
+    private readonly baseUrl: string,
+  ) {}
 
   async verifyAccessToken(token: string): Promise<AuthInfo> {
     const secret = new TextEncoder().encode(this.env.JWT_SECRET);
@@ -79,7 +82,7 @@ class PmosTokenVerifier {
       throw new Error('Invalid token payload');
     }
 
-    const url = new URL('/mcp', 'https://personal-memory-os.saltonube99.workers.dev');
+    const url = new URL('/mcp', this.baseUrl);
     return {
       token,
       clientId: typeof clientId === 'string' ? clientId : userId,
@@ -109,7 +112,7 @@ async function requireAuth(
   const url = new URL(ctx.req.url);
   const mcpUrl = new URL('/mcp', `${url.protocol}//${url.host}`);
   const gate = requireBearerAuth({
-    verifier: new PmosTokenVerifier(ctx.env),
+    verifier: new PmosTokenVerifier(ctx.env, `${url.protocol}//${url.host}`),
     expectedResource: mcpUrl,
     resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(mcpUrl),
   });
