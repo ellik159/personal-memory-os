@@ -250,7 +250,7 @@ const HTML = `<!DOCTYPE html>
         for (const m of items) memoryCache[m.id] = m;
         list.innerHTML = items.map(m => {
           const safeId = escapeHtml(m.id).replace(/'/g, '&#39;');
-          return '<div class="memory-item" onclick="showDetailId(\'' + safeId + '\')">' +
+          return '<div class="memory-item" onclick="showDetailId(\\'' + safeId + '\\')">' +
             '<div class="row"><strong>' + escapeHtml(m.title) + '</strong><span class="sensitivity-' + escapeHtml(m.sensitivityLevel) + '">' + escapeHtml(m.sensitivityLevel) + '</span></div>' +
             '<div>' + escapeHtml(m.namespace) + ' / ' + escapeHtml(m.category) + ' / ' + escapeHtml(m.subcategory) + ' / ' + escapeHtml(m.logicalKey) + '</div>' +
             '<div>' + (m.tags || []).map(t => '<span class="tag">' + escapeHtml(t) + '</span>').join('') + '</div>' +
