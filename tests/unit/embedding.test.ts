@@ -46,6 +46,6 @@ describe('EmbeddingService', () => {
 
     const high = semanticText(makeMemory({ sensitivityLevel: 'high', content: { secret: 'hidden' } }));
     expect(high).not.toContain('hidden');
-    expect(high).toContain('Título: Favorite food');
+    expect(high).toContain('Title: Favorite food');
   });
 });

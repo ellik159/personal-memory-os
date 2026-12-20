@@ -1,35 +1,41 @@
 # Tasks — Personal Memory OS
 
-## Fase 1: Fundamentos
-- [x] Revisar documentación oficial de Cloudflare Workers, TiDB Cloud, KV, MCP SDK.
-- [x] Crear estructura de carpetas y documentos SDD.
-- [x] Configurar TypeScript, Wrangler, Vitest, linting y dependencias.
-- [x] Implementar migraciones SQL de TiDB Cloud (MySQL-compatible).
-- [x] Implementar servicio de cifrado con Web Crypto API.
+## Phase 1: Foundations
+- [x] Review official Cloudflare Workers, TiDB Cloud, KV, and MCP SDK documentation.
+- [x] Create folder structure and SDD documents.
+- [x] Configure TypeScript, Wrangler, Vitest, linting, and dependencies.
+- [x] Implement TiDB Cloud SQL migrations (MySQL-compatible).
+- [x] Implement encryption service with Web Crypto API.
 
-## Fase 2: Core
-- [x] Implementar repositorio TiDB Cloud con interfaz desacoplada (`IMemoryRepository`).
-- [x] Implementar servicio de gestión de memoria (CRUD, versionado, relaciones).
-- [x] Implementar servicio de recuperación de contexto.
-- [x] Implementar auditoría y rate limiting.
+## Phase 2: Core
+- [x] Implement TiDB Cloud repository with decoupled interface (`IMemoryRepository`).
+- [x] Implement memory management service (CRUD, versioning, relationships).
+- [x] Implement hybrid search and context recovery services.
+- [x] Implement audit and rate limiting.
 
-## Fase 3: Interfaces
-- [x] Implementar autenticación OAuth con GitHub.
-- [x] Implementar servidor MCP remoto en `/mcp`.
-- [x] Implementar API REST `/api/v1`.
-- [x] Implementar panel web de administración.
-- [ ] Generar especificación OpenAPI (pendiente de automatización).
+## Phase 3: Interfaces
+- [x] Implement GitHub OAuth authentication.
+- [x] Implement remote MCP server at `/mcp`.
+- [x] Implement REST API `/api/v1`.
+- [x] Implement web admin panel.
+- [ ] Generate OpenAPI specification (pending automation).
 
-## Fase 4: Calidad
-- [x] Escribir tests unitarios e integración (crypto, repositorio TiDB; API/MCP verificados manualmente en local).
-- [x] Validar seguridad: cifrado, auth, SQL injection, permisos.
-- [x] Ejecutar `npm run check` y corregir errores.
+## Phase 4: Semantic retrieval (optional)
+- [x] Add embedding generation via Workers AI for `low`-sensitivity memories.
+- [x] Add vector search with TiDB vector capabilities.
+- [x] Add incremental embedding jobs and Cron retry.
+- [x] Add daily neuron budget and graceful degradation.
 
-## Fase 5: Despliegue
-- [x] Crear KV y Worker en Cloudflare (plan gratuito).
-- [ ] Crear cluster TiDB Cloud Starter y configurar `DATABASE_URL` (acción manual requerida).
-- [ ] Registrar subdominio workers.dev (acción manual requerida).
-- [ ] Configurar OAuth App en GitHub y secrets `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `ALLOWED_GITHUB_USER_ID`.
-- [ ] Desplegar Worker tras completar pasos manuales.
-- [ ] Validar conectividad MCP con clientes reales (ChatGPT/Claude).
-- [x] Entregar documentación inicial (README, SECURITY, MCP, BACKUPS, AGENTS_INSTRUCTIONS).
+## Phase 5: Quality
+- [x] Write unit and integration tests (crypto, repository, TiDB; API/MCP verified manually in local).
+- [x] Validate security: encryption, auth, SQL injection, permissions.
+- [x] Run `npm run check` and fix errors.
+
+## Phase 6: Deployment
+- [x] Create KV and Worker in Cloudflare (free tier).
+- [x] Create TiDB Cloud Starter cluster and configure `DATABASE_URL` (manual action required).
+- [x] Register workers.dev subdomain (manual action required).
+- [x] Configure GitHub OAuth App and secrets `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `ALLOWED_GITHUB_USER_ID`.
+- [x] Deploy Worker after completing manual steps.
+- [x] Validate MCP connectivity with real clients (ChatGPT/Claude).
+- [x] Deliver initial documentation (README, SECURITY, MCP, BACKUPS, AGENT_INSTRUCTIONS).

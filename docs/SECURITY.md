@@ -1,79 +1,79 @@
-# Guía de seguridad
+# Security Guide
 
-## Modelo de amenazas
+## Threat model
 
-Personal Memory OS almacena información personal del propietario en **TiDB Cloud Starter**. La principal amenaza es el acceso no autorizado a los contenidos por parte de terceros, incluidos operadores de la nube y posibles atacantes que obtengan acceso a la base de datos. Por ello, los datos personales se cifran en la aplicación (Cloudflare Worker) antes de enviarse a TiDB.
+Personal Memory OS stores the owner's personal information in **TiDB Cloud Starter**. The main threat is unauthorized access to contents by third parties, including cloud operators and potential attackers who gain access to the database. For this reason, personal data is encrypted in the application (Cloudflare Worker) before being sent to TiDB.
 
-## Cifrado de aplicación
+## Application encryption
 
-- Algoritmo: AES-256-GCM a través de Web Crypto API (`crypto.subtle`).
-- Clave maestra: 256 bits aleatorios, almacenada en Workers Secrets (`ENCRYPTION_KEY`).
-- Nonce: 96 bits aleatorios generados con `crypto.getRandomValues` para cada operación.
-- AAD (Additional Authenticated Data): concatena `keyVersion`, `memoryId` y `versionId`.
-- Rotación: el campo `keyVersion` permite introducir nuevas claves. Para rotar, añade una nueva clave y migra los registros descifrando con la antigua y cifrando con la nueva.
+- Algorithm: AES-256-GCM through the Web Crypto API (`crypto.subtle`).
+- Master key: 256 random bits, stored in Workers Secrets (`ENCRYPTION_KEY`).
+- Nonce: 96 random bits generated with `crypto.getRandomValues` for each operation.
+- AAD (Additional Authenticated Data): concatenates `keyVersion`, `memoryId`, and `versionId`.
+- Rotation: the `keyVersion` field allows introducing new keys. To rotate, add a new key and migrate records by decrypting with the old key and re-encrypting with the new one.
 
-## Qué está cifrado
+## What is encrypted
 
-- Contenido de todas las memorias (`content`).
-- Título de memorias con `sensitivityLevel` `high` o `critical`.
-- Todas las versiones históricas.
+- Content of all memories (`content`).
+- Titles of memories with `sensitivityLevel` `high` or `critical`.
+- All historical versions.
 
-## Qué NO está cifrado
+## What is NOT encrypted
 
-Metadatos necesarios para búsquedas y autorización:
+Metadata required for search and authorization:
 
 - id, namespace, category, subcategory, logical_key
 - tags, source, sensitivity_level, confidence_level
 - status, version, created_at, updated_at
-- ids de relaciones
+- relationship ids
 
-El título de memorias `low` y `medium` también permanece en texto plano para facilitar la navegación.
+Titles of `low` and `medium` memories also remain in plain text to facilitate navigation.
 
-## Base de datos
+## Database
 
-- TiDB Cloud Starter recibe únicamente ciphertext y metadatos de baja sensibilidad.
-- La conexión entre Cloudflare Workers y TiDB usa TLS (protocolo `mysql://` sobre el endpoint público seguro del driver serverless).
-- `DATABASE_URL` se guarda como Workers Secret y nunca en el repositorio.
-- Se recomienda crear un usuario TiDB exclusivo para la aplicación con permisos mínimos.
-- Las credenciales de administración de TiDB Cloud no se usan en la aplicación.
+- TiDB Cloud Starter receives only ciphertext and low-sensitivity metadata.
+- The connection between Cloudflare Workers and TiDB uses TLS (the `mysql://` protocol over the serverless driver's secure public endpoint).
+- `DATABASE_URL` is stored as a Workers Secret and never in the repository.
+- Create a dedicated TiDB user for the application with minimal privileges.
+- TiDB Cloud admin credentials are not used by the application.
 
-## Autenticación
+## Authentication
 
-- OAuth 2.0 con GitHub.
-- Se restringe a un único `ALLOWED_GITHUB_USER_ID`.
-- Tokens propios JWT firmados con `JWT_SECRET` (HS256), audience/issuer `personal-memory-os`, expiración 7 días.
+- OAuth 2.0 with GitHub.
+- Restricted to a single `ALLOWED_GITHUB_USER_ID`.
+- Own JWT tokens signed with `JWT_SECRET` (HS256), audience/issuer `personal-memory-os`, 7-day expiration.
 
-## Autorización
+## Authorization
 
 - Scopes: `memory:read`, `memory:write`, `memory:admin`.
-- Restricciones por nivel de sensibilidad.
-- Rate limiting por IP usando KV.
+- Sensitivity-level restrictions.
+- IP-based rate limiting using KV.
 
-## Gestión de secretos
+## Secret management
 
-- Nunca incluir secrets en el repositorio.
-- Usar `wrangler secret put` o GitHub Secrets para CI/CD.
-- Rotar `JWT_SECRET` e `ENCRYPTION_KEY` periódicamente.
+- Never include secrets in the repository.
+- Use `wrangler secret put` or GitHub Secrets for CI/CD.
+- Rotate `JWT_SECRET` and `ENCRYPTION_KEY` periodically.
 
-## No es zero-knowledge
+## Not zero-knowledge
 
-Este sistema cifra datos en reposo en TiDB Cloud, pero la aplicación puede descifrarlos para enviarlos a agentes autorizados. No se presenta como zero-knowledge ni E2EE.
+This system encrypts data at rest in TiDB Cloud, but the application can decrypt it to send it to authorized agents. It is not presented as zero-knowledge or end-to-end encrypted.
 
-## Embeddings y búsqueda semántica
+## Embeddings and semantic search
 
-- Los embeddings se generan únicamente para memorias con `sensitivityLevel: low`.
-- Contenido `medium`, `high` o `critical` nunca se envía a Workers AI.
-- Las consultas solo se convierten a embeddings si la búsqueda semántica está habilitada.
-- Los embeddings se almacenan en TiDB sin cifrar; se consideran datos derivados sensibles.
-- La búsqueda semántica está desactivada por defecto (`EMBEDDINGS_ENABLED=false`).
-- Existe un presupuesto diario configurable (`EMBEDDINGS_DAILY_BUDGET`) para limitar consumo de neurons.
+- Embeddings are generated only for memories with `sensitivityLevel: low`.
+- `medium`, `high`, or `critical` content is never sent to Workers AI.
+- Queries are only converted to embeddings if semantic search is enabled.
+- Embeddings are stored in TiDB unencrypted; they are treated as derived sensitive data.
+- Semantic search is disabled by default (`EMBEDDINGS_ENABLED=false`).
+- A configurable daily budget (`EMBEDDINGS_DAILY_BUDGET`) limits neuron consumption.
 
-## Datos prohibidos
+## Prohibited data
 
-No almacenar como memorias:
+Do not store as memories:
 
-- Contraseñas.
-- Tokens de acceso.
-- Claves privadas.
-- Credenciales bancarias completas.
-- Información que requiera regulaciones específicas sin las salvaguardas correspondientes.
+- Passwords.
+- Access tokens.
+- Private keys.
+- Full banking credentials.
+- Information subject to specific regulations without the corresponding safeguards.

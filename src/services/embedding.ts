@@ -66,17 +66,17 @@ export class EmbeddingService {
 
 export function semanticText(memory: Memory): string {
   const parts = [
-    `Título: ${memory.title}`,
-    `Categoría: ${memory.category}`,
-    `Subcategoría: ${memory.subcategory}`,
+    `Title: ${memory.title}`,
+    `Category: ${memory.category}`,
+    `Subcategory: ${memory.subcategory}`,
   ];
   if (memory.tags.length > 0) {
-    parts.push(`Etiquetas: ${memory.tags.join(', ')}`);
+    parts.push(`Tags: ${memory.tags.join(', ')}`);
   }
   if (memory.sensitivityLevel === 'low') {
     const contentText =
       typeof memory.content === 'string' ? memory.content : JSON.stringify(memory.content);
-    parts.push(`Contenido: ${contentText.slice(0, MAX_SEMANTIC_TEXT_LENGTH)}`);
+    parts.push(`Content: ${contentText.slice(0, MAX_SEMANTIC_TEXT_LENGTH)}`);
   }
   return parts.join('\n');
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Prueba controlada de embeddings: crea memorias de distintos tamaños, mide latencia
-// y verifica recuperación semántica. Limpia al final.
-// Uso: node scripts/embedding-benchmark.js
+// Controlled embedding test: creates memories of different sizes, measures latency,
+// and verifies semantic recovery. Cleans up at the end.
+// Usage: node scripts/embedding-benchmark.js
 
 import { connect } from '@tidbcloud/serverless';
 import { readFile } from 'node:fs/promises';
@@ -14,7 +14,7 @@ async function loadToken() {
   try {
     return (await readFile('/tmp/admin_token.txt', 'utf8')).trim();
   } catch {
-    throw new Error('No se encontró /tmp/admin_token.txt. Genera un token de admin primero.');
+    throw new Error('/tmp/admin_token.txt not found. Generate an admin token first.');
   }
 }
 
@@ -26,11 +26,11 @@ async function loadDatabaseUrl() {
   } catch {}
   const fromEnv = process.env.DATABASE_URL;
   if (fromEnv) return fromEnv;
-  throw new Error('DATABASE_URL no encontrada');
+  throw new Error('DATABASE_URL not found');
 }
 
 function makeText(length) {
-  const base = 'Esta es una prueba de embedding para Personal Memory OS. ';
+  const base = 'This is an embedding test for Personal Memory OS. ';
   const repeated = base.repeat(Math.ceil(length / base.length));
   return repeated.slice(0, length);
 }
@@ -48,7 +48,7 @@ async function createMemory(token, sizeLabel, textLength, index) {
       category: 'benchmark',
       subcategory: sizeLabel,
       logicalKey: `embedding-test-${sizeLabel}-${index}`,
-      title: `Prueba ${sizeLabel} ${index}`,
+      title: `Test ${sizeLabel} ${index}`,
       content: { summary: makeText(textLength), length: textLength },
       tags: ['embedding-test', sizeLabel],
       source: 'embedding-benchmark',
@@ -59,7 +59,7 @@ async function createMemory(token, sizeLabel, textLength, index) {
   const duration = performance.now() - start;
   if (!res.ok) {
     const body = await res.text();
-    throw new Error(`Error creando ${sizeLabel}-${index}: ${res.status} ${body}`);
+    throw new Error(`Error creating ${sizeLabel}-${index}: ${res.status} ${body}`);
   }
   const data = await res.json();
   return { memory: data.memory, duration };
@@ -76,7 +76,7 @@ async function searchSemantic(token, query) {
     body: JSON.stringify({ query, namespace: NAMESPACE, maxTokens: 4000 }),
   });
   const duration = performance.now() - start;
-  if (!res.ok) throw new Error(`Error context: ${res.status} ${await res.text()}`);
+  if (!res.ok) throw new Error(`Context error: ${res.status} ${await res.text()}`);
   const data = await res.json();
   return { data, duration };
 }
@@ -86,7 +86,7 @@ async function deleteMemory(token, id) {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${token}` },
   });
-  if (!res.ok) throw new Error(`Error borrando ${id}: ${res.status}`);
+  if (!res.ok) throw new Error(`Error deleting ${id}: ${res.status}`);
 }
 
 async function countEmbeddings(databaseUrl) {
@@ -111,7 +111,7 @@ async function main() {
     { label: 'xlarge', length: 5000, count: 2 },
   ];
 
-  console.log('🚀 Iniciando prueba de embeddings...');
+  console.log('🚀 Starting embedding test...');
   const created = [];
   const timings = [];
 
@@ -127,35 +127,35 @@ async function main() {
     timings.push({ size: size.label, avg, min: Math.min(...sizeTimings), max: Math.max(...sizeTimings) });
   }
 
-  console.log('\n📊 Latencias de creación (incluye embedding):');
+  console.log('\n📊 Creation latency (includes embedding):');
   for (const t of timings) {
     console.log(`  ${t.size}: avg ${t.avg.toFixed(1)} ms | min ${t.min.toFixed(1)} ms | max ${t.max.toFixed(1)} ms`);
   }
 
-  // Esperar un poco por si hay latencia de propagación de KV/BD
-  console.log('\n⏳ Esperando 3 segundos para consistencia...');
+  // Wait briefly in case of KV/DB propagation latency
+  console.log('\n⏳ Waiting 3 seconds for consistency...');
   await new Promise((r) => setTimeout(r, 3000));
 
   const totalEmbeddings = await countEmbeddings(databaseUrl);
-  console.log(`\n🔢 Embeddings generados en BD: ${totalEmbeddings} / ${created.length}`);
+  console.log(`\n🔢 Embeddings generated in DB: ${totalEmbeddings} / ${created.length}`);
 
-  console.log('\n🔍 Probando recuperación semántica...');
-  const query = 'prueba de embedding para Personal Memory';
+  console.log('\n🔍 Testing semantic recovery...');
+  const query = 'embedding test for Personal Memory';
   const { data, duration } = await searchSemantic(token, query);
   console.log(`  Context query: "${query}"`);
-  console.log(`  Duración: ${duration.toFixed(1)} ms`);
-  console.log(`  Candidatos: ${data.totalCandidates}`);
-  console.log(`  Seleccionadas: ${data.memories.length}`);
-  console.log(`  IDs recuperados: ${data.memories.map((m) => m.id).join(', ')}`);
+  console.log(`  Duration: ${duration.toFixed(1)} ms`);
+  console.log(`  Candidates: ${data.totalCandidates}`);
+  console.log(`  Selected: ${data.memories.length}`);
+  console.log(`  Recovered IDs: ${data.memories.map((m) => m.id).join(', ')}`);
 
-  console.log('\n🧹 Limpiando memorias de prueba...');
+  console.log('\n🧹 Cleaning up test memories...');
   for (const id of created) {
     await deleteMemory(token, id);
   }
-  console.log('✅ Limpieza completada');
+  console.log('✅ Cleanup completed');
 }
 
 main().catch((err) => {
-  console.error('❌ Prueba fallida:', err);
+  console.error('❌ Test failed:', err);
   process.exit(1);
 });

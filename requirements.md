@@ -1,38 +1,38 @@
 # Requirements — Personal Memory OS
 
-## Objetivo
+## Goal
 
-Una única fuente de información personal, persistente, portable y de propiedad exclusiva, consultable y actualizable desde cualquier agente de IA (ChatGPT, Claude, Codex, modelos locales, APIs de terceros) a través de MCP remoto y API REST.
+A single, persistent, portable, and exclusively owner-controlled personal information source, queryable and updatable from any AI agent (ChatGPT, Claude, Codex, local models, third-party APIs) via remote MCP and a versioned REST API.
 
-## Restricciones
+## Constraints
 
-- Coste objetivo: 0 €/mes.
-- Servicios gratuitos exclusivamente.
-- Sin VPS, servidores permanentes ni Docker en producción.
-- Funcionamiento aunque el ordenador del usuario esté apagado.
-- TypeScript estricto, Zod, Vitest.
+- Target cost: 0 €/month.
+- Free-tier services only.
+- No VPS, permanent servers, or Docker in production.
+- Works even when the user's computer is off.
+- Strict TypeScript, Zod, Vitest.
 - Cloudflare Workers Free + KV.
-- TiDB Cloud Starter como base de datos principal (MySQL-compatible, capa gratuita).
-- Compatible MCP remoto Streamable HTTP.
-- No dependencia de proveedor LLM concreto.
+- TiDB Cloud Starter as the main database (MySQL-compatible, free tier).
+- Compatible with remote MCP Streamable HTTP.
+- No dependency on a specific LLM provider.
 
-## Requisitos funcionales
+## Functional requirements
 
-1. **Memoria flexible:** categorías y subcategorías arbitrarias; campos obligatorios (id, namespace, categoría, subcategoría, key, título, contenido, tags, fuente, sensibilidad, confianza, fechas, estado, versión, relaciones).
-2. **Tipos de memoria:** estructurada, histórica, preferencias, listas, inventarios, decisiones, eventos.
-3. **Operaciones:** CRUD, búsqueda por metadatos, historial de versiones, deduplicación, detección de contradicciones, relaciones.
-4. **Servidor MCP remoto** en `/mcp` con herramientas: `get_profile`, `get_memory`, `search_memory`, `get_context`, `save_memory`, `update_memory`, `forget_memory`, `list_categories`, `list_memories`, `get_memory_history`, `add_relationship`.
-5. **API REST versionada** `/api/v1` con operaciones equivalentes y documentación OpenAPI.
-6. **Panel web** privado para administración, búsqueda, import/export, auditoría y gestión de clientes.
-7. **Autenticación OAuth** con GitHub, con scopes (read, write, admin), permisos por cliente y restricciones por sensibilidad.
-8. **Cifrado de aplicación** AES-256-GCM con nonce único, AAD y rotación de claves.
-9. **Recuperación de contexto** por metadatos y descifrado controlado de candidatos, con presupuesto de contexto.
-10. **Exportación/importación** JSON versionada, cifrada por defecto y legible bajo solicitud explícita.
+1. **Flexible memory:** arbitrary categories and subcategories; required fields (id, namespace, category, subcategory, key, title, content, tags, source, sensitivity, confidence, dates, status, version, relationships).
+2. **Memory types:** structured, historical, preferences, lists, inventories, decisions, events.
+3. **Operations:** CRUD, metadata search, version history, deduplication, contradiction detection, relationships.
+4. **Remote MCP server** at `/mcp` with tools: `get_profile`, `get_memory`, `search_memory`, `get_context`, `save_memory`, `update_memory`, `forget_memory`, `list_categories`, `list_memories`, `get_memory_history`, `add_relationship`.
+5. **Versioned REST API** `/api/v1` with equivalent operations and OpenAPI documentation.
+6. **Private web panel** for administration, search, import/export, audit, and client management.
+7. **OAuth authentication** with GitHub, scopes (read, write, admin), per-client permissions, and sensitivity restrictions.
+8. **Application encryption** AES-256-GCM with unique nonce, AAD, and key rotation.
+9. **Context recovery** by metadata and controlled decryption of candidates, with context budget.
+10. **Export/import** versioned JSON, encrypted by default, readable upon explicit request.
 
-## Requisitos no funcionales
+## Non-functional requirements
 
-- Latencia < 500 ms para operaciones típicas.
-- Persistencia en TiDB Cloud con cifrado de aplicación de contenidos.
-- Logs estructurados sin datos sensibles.
-- Tests unitarios e integración ≥ 80 % cobertura lógica.
-- Documentación de seguridad, backups, API e integración MCP.
+- Latency < 500 ms for typical operations.
+- Persistence in TiDB Cloud with application-level content encryption.
+- Structured logs without sensitive data.
+- Unit and integration tests ≥ 80 % logical coverage.
+- Security, backup, API, and MCP integration documentation.

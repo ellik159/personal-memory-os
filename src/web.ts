@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { AppEnv } from './types';
 
 const HTML = `<!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -41,37 +41,37 @@ const HTML = `<!DOCTYPE html>
   <header>
     <h1>Personal Memory OS</h1>
     <nav>
-      <a onclick="showSection('memories')">Memorias</a>
-      <a onclick="showSection('clients')">Agentes</a>
-      <a onclick="showSection('audit')">Auditoría</a>
-      <a onclick="showSection('docs')">Conexión</a>
-      <a href="/auth/github/login">Iniciar sesión</a>
-      <a onclick="logout()">Cerrar sesión</a>
+      <a onclick="showSection('memories')">Memories</a>
+      <a onclick="showSection('clients')">Agents</a>
+      <a onclick="showSection('audit')">Audit</a>
+      <a onclick="showSection('docs')">Connect</a>
+      <a href="/auth/github/login">Sign in</a>
+      <a onclick="logout()">Sign out</a>
     </nav>
   </header>
   <main>
     <div id="loginPrompt" class="card">
-      <p>No has iniciado sesión. <a href="/auth/github/login">Inicia sesión con GitHub</a> para gestionar tu memoria.</p>
+      <p>You are not signed in. <a href="/auth/github/login">Sign in with GitHub</a> to manage your memory.</p>
     </div>
 
     <section id="memories" class="hidden">
       <div class="card">
-        <h2>Buscar</h2>
+        <h2>Search</h2>
         <div class="grid">
           <div><label>Namespace</label><input id="searchNamespace" placeholder="personal"></div>
-          <div><label>Categoría</label><input id="searchCategory" placeholder="career"></div>
-          <div><label>Subcategoría</label><input id="searchSubcategory" placeholder=""></div>
+          <div><label>Category</label><input id="searchCategory" placeholder="career"></div>
+          <div><label>Subcategory</label><input id="searchSubcategory" placeholder=""></div>
           <div><label>Key</label><input id="searchKey" placeholder=""></div>
-          <div><label>Sensibilidad</label>
-            <select id="searchSensitivity"><option value="">Cualquiera</option><option>low</option><option>medium</option><option>high</option><option>critical</option></select>
+          <div><label>Sensitivity</label>
+            <select id="searchSensitivity"><option value="">Any</option><option>low</option><option>medium</option><option>high</option><option>critical</option></select>
           </div>
-          <div><label>Estado</label>
-            <select id="searchStatus"><option value="">Cualquiera</option><option>active</option><option>archived</option><option>forgotten</option></select>
+          <div><label>Status</label>
+            <select id="searchStatus"><option value="">Any</option><option>active</option><option>archived</option><option>forgotten</option></select>
           </div>
         </div>
         <div class="row" style="margin-top:0.75rem">
-          <button onclick="loadMemories()">Buscar</button>
-          <button class="secondary" onclick="openEditor()">Nueva memoria</button>
+          <button onclick="loadMemories()">Search</button>
+          <button class="secondary" onclick="openEditor()">New memory</button>
         </div>
       </div>
       <div id="memoryList" class="card"></div>
@@ -79,29 +79,29 @@ const HTML = `<!DOCTYPE html>
 
     <section id="editor" class="hidden">
       <div class="card">
-        <h2 id="editorTitle">Nueva memoria</h2>
+        <h2 id="editorTitle">New memory</h2>
         <input type="hidden" id="editId">
         <div class="grid">
           <div><label>Namespace *</label><input id="editNamespace" value="personal"></div>
-          <div><label>Categoría *</label><input id="editCategory" value="preferences"></div>
-          <div><label>Subcategoría *</label><input id="editSubcategory" value="general"></div>
-          <div><label>Key lógica *</label><input id="editLogicalKey" placeholder="favorite-color"></div>
-          <div><label>Título *</label><input id="editTitle" placeholder="Color favorito"></div>
-          <div><label>Fuente</label><input id="editSource" placeholder="user"></div>
-          <div><label>Sensibilidad</label>
+          <div><label>Category *</label><input id="editCategory" value="preferences"></div>
+          <div><label>Subcategory *</label><input id="editSubcategory" value="general"></div>
+          <div><label>Logical key *</label><input id="editLogicalKey" placeholder="favorite-color"></div>
+          <div><label>Title *</label><input id="editTitle" placeholder="Favorite color"></div>
+          <div><label>Source</label><input id="editSource" placeholder="user"></div>
+          <div><label>Sensitivity</label>
             <select id="editSensitivity"><option value="low">low</option><option value="medium" selected>medium</option><option value="high">high</option><option value="critical">critical</option></select>
           </div>
-          <div><label>Confianza (0-1)</label><input id="editConfidence" type="number" min="0" max="1" step="0.1" value="1"></div>
-          <div><label>Válido hasta</label><input id="editValidUntil" type="datetime-local"></div>
+          <div><label>Confidence (0-1)</label><input id="editConfidence" type="number" min="0" max="1" step="0.1" value="1"></div>
+          <div><label>Valid until</label><input id="editValidUntil" type="datetime-local"></div>
         </div>
-        <label>Etiquetas (separadas por coma)</label>
-        <input id="editTags" placeholder="preferencia, color">
-        <label>Contenido (texto o JSON) *</label>
+        <label>Tags (comma separated)</label>
+        <input id="editTags" placeholder="preference, color">
+        <label>Content (text or JSON) *</label>
         <textarea id="editContent" placeholder='{"hex":"#3b82f6"}'></textarea>
         <div class="row" style="margin-top:0.75rem">
-          <button onclick="saveMemory()">Guardar</button>
-          <button class="secondary" onclick="showSection('memories')">Cancelar</button>
-          <button class="danger" id="btnDelete" onclick="deleteMemory()">Eliminar</button>
+          <button onclick="saveMemory()">Save</button>
+          <button class="secondary" onclick="showSection('memories')">Cancel</button>
+          <button class="danger" id="btnDelete" onclick="deleteMemory()">Delete</button>
         </div>
         <p id="editorError" class="error"></p>
       </div>
@@ -109,12 +109,12 @@ const HTML = `<!DOCTYPE html>
 
     <section id="detail" class="hidden">
       <div class="card">
-        <h2>Detalle</h2>
+        <h2>Detail</h2>
         <pre id="detailJson"></pre>
         <div class="row">
-          <button onclick="editCurrent()">Editar</button>
-          <button class="secondary" onclick="loadVersions()">Historial</button>
-          <button class="secondary" onclick="showSection('memories')">Volver</button>
+          <button onclick="editCurrent()">Edit</button>
+          <button class="secondary" onclick="loadVersions()">History</button>
+          <button class="secondary" onclick="showSection('memories')">Back</button>
         </div>
         <div id="versionList"></div>
       </div>
@@ -122,37 +122,37 @@ const HTML = `<!DOCTYPE html>
 
     <section id="clients" class="hidden">
       <div class="card">
-        <h2>Agentes autorizados</h2>
+        <h2>Authorized agents</h2>
         <div class="grid">
-          <div><label>Nombre *</label><input id="clientName" placeholder="Claude Desktop"></div>
-          <div><label>Descripción</label><input id="clientDescription" placeholder="Cliente personal"></div>
+          <div><label>Name *</label><input id="clientName" placeholder="Claude Desktop"></div>
+          <div><label>Description</label><input id="clientDescription" placeholder="Personal client"></div>
           <div><label>Scopes (comma)</label><input id="clientScopes" value="memory:read,memory:write"></div>
-          <div><label>Max sensibilidad</label>
+          <div><label>Max sensitivity</label>
             <select id="clientMaxSensitivity"><option value="low">low</option><option value="medium" selected>medium</option><option value="high">high</option><option value="critical">critical</option></select>
           </div>
-          <div><label>Redirect URIs (comma, para OAuth)</label><input id="clientRedirectUris" placeholder="https://chatgpt.com/auth/callback"></div>
+          <div><label>Redirect URIs (comma, for OAuth)</label><input id="clientRedirectUris" placeholder="https://chatgpt.com/auth/callback"></div>
         </div>
-        <button onclick="createClient()" style="margin-top:0.75rem">Crear cliente</button>
+        <button onclick="createClient()" style="margin-top:0.75rem">Create client</button>
       </div>
       <div id="clientList" class="card"></div>
     </section>
 
     <section id="audit" class="hidden">
       <div class="card">
-        <h2>Auditoría</h2>
-        <button onclick="loadAudit()">Recargar</button>
+        <h2>Audit</h2>
+        <button onclick="loadAudit()">Reload</button>
         <pre id="auditList"></pre>
       </div>
     </section>
 
     <section id="docs" class="hidden">
       <div class="card">
-        <h2>Conectar clientes MCP</h2>
-        <p>Endpoint MCP remoto:</p>
+        <h2>Connect MCP clients</h2>
+        <p>Remote MCP endpoint:</p>
         <pre id="mcpUrl"></pre>
-        <p>Requiere un token JWT en el header <code>Authorization: Bearer &lt;token&gt;</code>. Genera un cliente en la pestaña Agentes y usa su token.</p>
-        <p>Configuración ChatGPT / Claude web: usa el conector personalizado con la URL de arriba.</p>
-        <p>Claude Code / Codex / clientes locales: configura un servidor MCP remoto apuntando a la misma URL.</p>
+        <p>Requires a JWT token in the <code>Authorization: Bearer &lt;token&gt;</code> header. Create a client in the Agents tab and use its token.</p>
+        <p>ChatGPT / Claude web configuration: use the custom connector with the URL above.</p>
+        <p>Claude Code / Codex / local clients: configure a remote MCP server pointing to the same URL.</p>
       </div>
     </section>
   </main>
@@ -201,13 +201,15 @@ const HTML = `<!DOCTYPE html>
       const res = await api('/api/v1/memories?' + params.toString());
       const data = await res.json();
       const list = document.getElementById('memoryList');
-      list.innerHTML = (data.items || []).map(m => \`
-        <div class="memory-item" onclick='showDetail(\${JSON.stringify(m).replace(/'/g,"&#39;")})'>
-          <div class="row"><strong>\${m.title}</strong><span class="sensitivity-\${m.sensitivityLevel}">\${m.sensitivityLevel}</span></div>
-          <div>\${m.namespace} / \${m.category} / \${m.subcategory} / \${m.logicalKey}</div>
-          <div>\${(m.tags || []).map(t => '<span class="tag">'+t+'</span>').join('')}</div>
-        </div>
-      \`).join('') || '<p>No hay resultados</p>';
+      const items = data.items || [];
+      list.innerHTML = items.map(m => {
+        const safe = JSON.stringify(m).replace(/'/g, '&#39;');
+        return '<div class="memory-item" onclick="showDetail(' + safe + ')">' +
+          '<div class="row"><strong>' + escapeHtml(m.title) + '</strong><span class="sensitivity-' + m.sensitivityLevel + '">' + m.sensitivityLevel + '</span></div>' +
+          '<div>' + escapeHtml(m.namespace) + ' / ' + escapeHtml(m.category) + ' / ' + escapeHtml(m.subcategory) + ' / ' + escapeHtml(m.logicalKey) + '</div>' +
+          '<div>' + (m.tags || []).map(t => '<span class="tag">' + escapeHtml(t) + '</span>').join('') + '</div>' +
+          '</div>';
+      }).join('') || '<p>No results</p>';
     }
 
     function showDetail(memory) {
@@ -218,7 +220,7 @@ const HTML = `<!DOCTYPE html>
 
     function openEditor() {
       currentMemory = null;
-      document.getElementById('editorTitle').textContent = 'Nueva memoria';
+      document.getElementById('editorTitle').textContent = 'New memory';
       document.getElementById('editId').value = '';
       document.getElementById('btnDelete').classList.add('hidden');
       ['Namespace','Category','Subcategory','LogicalKey','Title','Source','Tags','Content'].forEach(k => document.getElementById('edit' + k).value = '');
@@ -227,7 +229,7 @@ const HTML = `<!DOCTYPE html>
 
     function editCurrent() {
       if (!currentMemory) return;
-      document.getElementById('editorTitle').textContent = 'Editar memoria';
+      document.getElementById('editorTitle').textContent = 'Edit memory';
       document.getElementById('editId').value = currentMemory.id;
       document.getElementById('editNamespace').value = currentMemory.namespace;
       document.getElementById('editCategory').value = currentMemory.category;
@@ -264,7 +266,7 @@ const HTML = `<!DOCTYPE html>
       const res = await api(url, { method, body: JSON.stringify(body) });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        document.getElementById('editorError').textContent = err.error || 'Error al guardar';
+        document.getElementById('editorError').textContent = err.error || 'Error saving';
         return;
       }
       document.getElementById('editorError').textContent = '';
@@ -274,7 +276,7 @@ const HTML = `<!DOCTYPE html>
 
     async function deleteMemory() {
       const id = document.getElementById('editId').value;
-      if (!id || !confirm('¿Marcar como olvidada?')) return;
+      if (!id || !confirm('Mark as forgotten?')) return;
       await api('/api/v1/memories/' + id, { method: 'DELETE' });
       showSection('memories');
       loadMemories();
@@ -284,7 +286,7 @@ const HTML = `<!DOCTYPE html>
       if (!currentMemory) return;
       const res = await api('/api/v1/memories/' + currentMemory.id + '/versions');
       const data = await res.json();
-      document.getElementById('versionList').innerHTML = '<h3>Historial de versiones</h3><pre>' + JSON.stringify(data.versions, null, 2) + '</pre>';
+      document.getElementById('versionList').innerHTML = '<h3>Version history</h3><pre>' + JSON.stringify(data.versions, null, 2) + '</pre>';
     }
 
     async function loadClients() {
@@ -293,7 +295,7 @@ const HTML = `<!DOCTYPE html>
       const list = document.getElementById('clientList');
       list.innerHTML = '';
       if (!data.clients || data.clients.length === 0) {
-        list.innerHTML = '<p>No hay clientes</p>';
+        list.innerHTML = '<p>No clients</p>';
         return;
       }
       const active = data.clients.filter((c) => !c.revokedAt);
@@ -310,7 +312,7 @@ const HTML = `<!DOCTYPE html>
           div.appendChild(tokenBtn);
           const revokeBtn = document.createElement('button');
           revokeBtn.className = 'danger';
-          revokeBtn.textContent = 'Revocar';
+          revokeBtn.textContent = 'Revoke';
           revokeBtn.onclick = () => revokeClient(c.id);
           div.appendChild(revokeBtn);
 
@@ -319,11 +321,11 @@ const HTML = `<!DOCTYPE html>
           oauthDiv.innerHTML = '<label style="font-size:0.75rem;color:var(--muted)">Redirect URIs (OAuth)</label>' +
             '<input id="redirect-' + c.id + '" value="' + escapeHtml((c.redirectUris || []).join(', ')) + '" placeholder="https://chatgpt.com/auth/callback">';
           const saveBtn = document.createElement('button');
-          saveBtn.textContent = 'Guardar URIs';
+          saveBtn.textContent = 'Save URIs';
           saveBtn.onclick = () => updateClientOAuth(c.id);
           oauthDiv.appendChild(saveBtn);
           const secretBtn = document.createElement('button');
-          secretBtn.textContent = 'Generar secret';
+          secretBtn.textContent = 'Generate secret';
           secretBtn.onclick = () => generateClientSecret(c.id);
           oauthDiv.appendChild(secretBtn);
           div.appendChild(oauthDiv);
@@ -353,7 +355,7 @@ const HTML = `<!DOCTYPE html>
       }
       if (revoked.length > 0) {
         const sep = document.createElement('h3');
-        sep.textContent = 'Revocados';
+        sep.textContent = 'Revoked';
         sep.style.marginTop = '1.5rem';
         sep.style.color = 'var(--muted)';
         list.appendChild(sep);
@@ -377,7 +379,7 @@ const HTML = `<!DOCTYPE html>
         el.textContent = data.token;
         el.style.display = 'block';
       } else {
-        el.textContent = 'Error: ' + (data.error || 'desconocido');
+        el.textContent = 'Error: ' + (data.error || 'unknown');
         el.style.display = 'block';
       }
     }
@@ -397,7 +399,7 @@ const HTML = `<!DOCTYPE html>
     async function updateClientOAuth(id) {
       const uris = document.getElementById('redirect-' + id).value.split(',').map(s => s.trim()).filter(Boolean);
       const res = await api('/api/v1/clients/' + id + '/oauth', { method: 'PATCH', body: JSON.stringify({ redirectUris: uris }) });
-      if (!res.ok) { alert('Error guardando URIs'); return; }
+      if (!res.ok) { alert('Error saving URIs'); return; }
       loadClients();
     }
 
@@ -408,13 +410,13 @@ const HTML = `<!DOCTYPE html>
       if (data.clientSecret) {
         el.textContent = 'Client ID: ' + data.clientId + '\\nClient Secret: ' + data.clientSecret;
       } else {
-        el.textContent = 'Error: ' + (data.error || 'desconocido');
+        el.textContent = 'Error: ' + (data.error || 'unknown');
       }
       el.style.display = 'block';
     }
 
     async function revokeClient(id) {
-      if (!confirm('¿Revocar acceso?')) return;
+      if (!confirm('Revoke access?')) return;
       await api('/api/v1/clients/' + id + '/revoke', { method: 'POST' });
       loadClients();
     }

@@ -1,59 +1,59 @@
-# Backups y recuperación
+# Backups and Recovery
 
-## Backup de TiDB Cloud
+## TiDB Cloud backups
 
-TiDB Cloud Starter realiza backups automáticos diarios con retención de 7 días. Puedes consultarlos en el dashboard de TiDB Cloud.
+TiDB Cloud Starter performs automatic daily backups with 7-day retention. You can view them in the TiDB Cloud dashboard.
 
-Además, puedes exportar datos en cualquier momento usando la API del panel o herramientas compatibles con MySQL:
+You can also export data at any time using the panel API or MySQL-compatible tools:
 
 ```bash
-# Requiere MySQL CLI o mydumper configurado con DATABASE_URL
-mysqldump -h host.gateway.cloudtifregion.com -P 4000 -u usuario -p personal_memory_os > backup.sql
+# Requires MySQL CLI or mydumper configured with DATABASE_URL
+mysqldump -h host.gateway.cloudtifregion.com -P 4000 -u user -p personal_memory_os > backup.sql
 ```
 
-> El archivo contendrá ciphertexts y metadatos, no texto plano de contenidos.
+> The file will contain ciphertexts and metadata, not plaintext contents.
 
-## Backup cifrado vía API
+## Encrypted backup via API
 
-El endpoint `/api/v1/export?plain=false` (por defecto) devuelve metadatos. En v1, la exportación cifrada completa requiere un backup de TiDB directo. La exportación legible requiere `?plain=true` y acceso admin.
+The endpoint `/api/v1/export?plain=false` (default) returns metadata. In v1, full encrypted backup requires a direct TiDB backup. Readable export requires `?plain=true` and admin access.
 
-## Migración desde D1 (si aplica)
+## Migrating from D1 (if applicable)
 
-Si existían datos en Cloudflare D1:
+If you have data in Cloudflare D1:
 
-1. Crea un backup cifrado de D1:
+1. Create an encrypted D1 backup:
    ```bash
    npx wrangler d1 export personal-memory-db --remote --output ./d1_backup.sql
    ```
-2. No elimines la base de datos D1 original hasta confirmar la migración.
-3. Convierte la exportación SQL a JSON (`d1_export.json`) con una fila por tabla.
-4. Ejecuta el script de migración:
+2. Do not delete the original D1 database until the migration is confirmed.
+3. Convert the SQL export to JSON (`d1_export.json`) with one row per table.
+4. Run the migration script:
    ```bash
    DATABASE_URL=mysql://... node scripts/migrate_d1_to_tidb.js
    ```
-4. Valida el número de registros en `memories`, `memory_versions` y `memory_relationships`.
-5. Verifica que los contenidos descifran correctamente con la misma `ENCRYPTION_KEY`.
+5. Validate the record counts in `memories`, `memory_versions`, and `memory_relationships`.
+6. Verify that contents decrypt correctly with the same `ENCRYPTION_KEY`.
 
-## Exportación portátil
+## Portable export
 
-Para migrar a SQLite/PostgreSQL/Supabase:
+To migrate to SQLite/PostgreSQL/Supabase:
 
-1. Exporta TiDB a SQL usando `mysqldump` o la API de exportación de TiDB Cloud.
-2. Aplica el esquema en el nuevo sistema usando `migrations/0001_initial.sql` adaptado al dialecto destino.
-3. Copia los ciphertexts y metadatos tal cual.
-4. Configura la misma `ENCRYPTION_KEY` y `KEY_VERSION` en el nuevo entorno.
-5. Implementa la interfaz `IMemoryRepository` para el nuevo dialecto.
-6. El servicio de cifrado descifrará contenidos al leer.
+1. Export TiDB to SQL using `mysqldump` or the TiDB Cloud export API.
+2. Apply the schema in the new system using `migrations/0001_initial.sql` adapted to the target dialect.
+3. Copy ciphertexts and metadata as-is.
+4. Configure the same `ENCRYPTION_KEY` and `KEY_VERSION` in the new environment.
+5. Implement the `IMemoryRepository` interface for the new dialect.
+6. The encryption service will decrypt contents on read.
 
-## Recuperación de claves
+## Key recovery
 
-Si pierdes `ENCRYPTION_KEY`, los contenidos cifrados son irrecuperables. Guarda la clave en un gestor de contraseñas seguro y en al menos un medio offline (por ejemplo, papel en una caja fuerte).
+If you lose `ENCRYPTION_KEY`, encrypted contents are irrecoverable. Store the key in a secure password manager and in at least one offline medium (for example, paper in a safe).
 
-No almacenes `ENCRYPTION_KEY` junto con el backup de la base de datos.
+Do not store `ENCRYPTION_KEY` together with the database backup.
 
-## Rotación de claves
+## Key rotation
 
-1. Genera una nueva clave y guárdala como `ENCRYPTION_KEY_V2`.
-2. Actualiza `KEY_VERSION` a `v2`.
-3. Descifra cada registro con la clave antigua y vuelve a cifrarlo con la nueva.
-4. Elimina la clave antigua cuando todos los registros estén migrados.
+1. Generate a new key and store it as `ENCRYPTION_KEY_V2`.
+2. Update `KEY_VERSION` to `v2`.
+3. Decrypt each record with the old key and re-encrypt it with the new one.
+4. Delete the old key when all records have been migrated.

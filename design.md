@@ -1,6 +1,6 @@
 # Design — Personal Memory OS
 
-## Arquitectura
+## Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -13,8 +13,9 @@
 │                         │                                   │
 │              ┌──────────┴──────────┐                        │
 │              │  Business Services  │                        │
-│              │  memory / context   │                        │
-│              │  audit / auth       │                        │
+│              │  memory / search    │                        │
+│              │  context / audit    │                        │
+│              │  embedding          │                        │
 │              └──────────┬──────────┘                        │
 │                         │                                   │
 │              ┌──────────┴──────────┐                        │
@@ -25,58 +26,64 @@
 │       ┌─────────────────┼─────────────────┐                 │
 │       ▼                 ▼                 ▼                 │
 │   TiDB Cloud      Cloudflare KV      Workers Secrets       │
-│   (datos cifrados) (OAuth sessions)  (claves AES)          │
+│   (encrypted)     (OAuth sessions)   (AES keys)            │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-## Capas desacopladas
+## Decoupled layers
 
-1. **Servidor MCP remoto** (`src/mcp.ts`): transporte Streamable HTTP, registro de herramientas, validación Zod.
-2. **API REST** (`src/api.ts`): Hono router versionado, controladores delegan en servicios.
-3. **Servicio de memoria** (`src/services/memory.ts`): reglas de negocio, versionado, deduplicación, contradicciones.
-4. **Servicio de contexto** (`src/services/context.ts`): búsqueda por metadatos + descifrado acotado.
-5. **Repositorio TiDB Cloud** (`src/repositories/tidb.ts`): SQL parametrizado MySQL-compatible, esquema en migraciones. `src/db.ts` actúa como factory desacoplada.
-6. **Servicio de cifrado** (`src/crypto.ts`): Web Crypto API, nonces, AAD, key version.
-7. **Auth** (`src/auth.ts`): OAuth GitHub, JWT propios, scopes, permisos por cliente.
-8. **Panel web** (`src/web.ts`): HTML/JS ligero servido desde el Worker.
+1. **Remote MCP server** (`src/mcp.ts`): Streamable HTTP transport, tool registry, Zod validation.
+2. **REST API** (`src/api.ts`): Hono versioned router; controllers delegate to services.
+3. **Memory service** (`src/services/memory.ts`): business rules, versioning, deduplication, contradictions.
+4. **Search service** (`src/services/search.ts`): structural + lexical + relational + optional semantic retrieval.
+5. **Context service** (`src/services/context.ts`): metadata search + bounded decryption with context budget.
+6. **TiDB Cloud repository** (`src/repositories/tidb.ts`): MySQL-compatible parameterized SQL, schema in migrations. `src/db.ts` acts as a decoupled factory.
+7. **Crypto service** (`src/crypto.ts`): Web Crypto API, nonces, AAD, key version.
+8. **Auth** (`src/auth.ts`): GitHub OAuth, own JWT, scopes, per-client permissions.
+9. **Web panel** (`src/web.ts`): lightweight HTML/JS served from the Worker.
 
-## Esquema de datos (TiDB Cloud MySQL-compatible)
+## Data schema (TiDB Cloud MySQL-compatible)
 
-- `memories`: metadatos + ciphertext del contenido.
-- `memory_versions`: historial cifrado de cada memoria.
-- `memory_relationships`: relaciones entre memorias.
-- `memory_events`: eventos de auditoría.
-- `clients`: agentes/clientes autorizados.
-- `permissions`: ACL por cliente.
-- `audit_logs`: registro de operaciones (sin datos sensibles).
+- `memories`: metadata + content ciphertext.
+- `memory_versions`: encrypted history of each memory.
+- `memory_relationships`: relationships between memories.
+- `memory_events`: audit events.
+- `clients`: authorized agents/clients.
+- `permissions`: ACL per client.
+- `audit_logs`: operation logs (no sensitive data).
+- `memory_embeddings`: vector embeddings for semantic search.
+- `embedding_jobs`: pending and failed indexing jobs.
 
-## Cifrado
+## Encryption
 
-- Algoritmo: AES-256-GCM vía `SubtleCrypto`.
-- Nonce: 96 bits aleatorios por operación.
-- AAD: versión de clave + id de memoria + id de versión.
-- Claves: `ENCRYPTION_KEY` en Workers Secrets; `KEY_VERSION` como env var.
-- Metadatos visibles: id, namespace, categoría, subcategoría, key, título (opcionalmente cifrado si sensibilidad=high), tags, fuente, sensibilidad, confianza, fechas, estado, versión, relaciones.
-- Contenido, historial y títulos de alta sensibilidad se cifran.
+- Algorithm: AES-256-GCM via `SubtleCrypto`.
+- Nonce: 96 random bits per operation.
+- AAD: key version + memory id + version id.
+- Keys: `ENCRYPTION_KEY` in Workers Secrets; `KEY_VERSION` as env var.
+- Visible metadata: id, namespace, category, subcategory, key, title (optionally encrypted if sensitivity=high), tags, source, sensitivity, confidence, dates, status, version, relationships.
+- Content, history, and high-sensitivity titles are encrypted.
 
-## Autenticación
+## Authentication
 
-- OAuth 2.0 con GitHub como IdP.
-- Flujo authorization code + PKCE.
-- Tokens propios JWT firmados con `JWT_SECRET` (Workers Secret) y `AUTH_KV` para sesiones/state.
-- Verificación de `ALLOWED_GITHUB_USER_ID` para restringir acceso.
+- OAuth 2.0 with GitHub as IdP.
+- Authorization code + PKCE flow.
+- Own JWT tokens signed with `JWT_SECRET` (Workers Secret) and `AUTH_KV` for sessions/state.
+- Verification of `ALLOWED_GITHUB_USER_ID` to restrict access.
 - Scopes: `memory:read`, `memory:write`, `memory:admin`.
-- Rate limiting por IP y por cliente con KV.
+- Rate limiting per IP and per client with KV.
 
-## Búsqueda
+## Search
 
-- Búsqueda exacta por key, namespace, categoría, subcategoría, tags (índices TiDB).
-- Para búsquedas sensibles: índices ciegos HMAC con clave derivada (`SEARCH_HMAC_KEY`).
-- `get_context` descifra solo candidatos acotados y respeta presupuesto de tokens.
-- Sin índices FTS con texto personal descifrado. Sin embeddings en v1.
+- Exact search by key, namespace, category, subcategory, tags (TiDB indexes).
+- Lexical match on `logical_key`, `title_plain`, and `source`.
+- For sensitive searches: blind HMAC indexes with a derived key (`SEARCH_HMAC_KEY`).
+- Relational expansion through `memory_relationships` with depth and neighbor limits.
+- Semantic search (optional): `bge-m3` embeddings via Workers AI + `VEC_COSINE_DISTANCE` on TiDB vector search, only for `low`-sensitivity memories.
+- `get_context` decrypts only bounded candidates and respects token budget.
+- No FTS indexes with decrypted personal text.
 
-## Portabilidad
+## Portability
 
-- Exportación JSON con schema version.
-- Backup cifrado por defecto; legible bajo confirmación explícita.
-- Migraciones SQL documentadas para SQLite/PostgreSQL.
+- JSON export with schema version.
+- Encrypted backup by default; readable upon explicit confirmation.
+- Documented SQL migrations for SQLite/PostgreSQL.

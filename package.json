@@ -1,7 +1,7 @@
 {
   "name": "personal-memory-os",
   "version": "0.1.0",
-  "description": "Sistema de memoria personal universal con MCP remoto y API REST sobre Cloudflare Workers",
+  "description": "Universal personal memory system with remote MCP and REST API on Cloudflare Workers",
   "type": "module",
   "scripts": {
     "check": "tsc --noEmit && npm run lint && vitest run",

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Genera secrets criptográficos para Personal Memory OS.
-// Ejecuta en local: node scripts/generate-secrets.js
-// Guarda la salida en tu gestor de contraseñas (Bitwarden) y NUNCA la subas al repo.
+// Generates cryptographic secrets for Personal Memory OS.
+// Run locally: node scripts/generate-secrets.js
+// Save the output in your password manager (Bitwarden) and NEVER commit it to the repo.
 
 function generateBase64Url(length = 32) {
   const bytes = crypto.getRandomValues(new Uint8Array(length));
@@ -10,8 +10,8 @@ function generateBase64Url(length = 32) {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-console.log('# Secrets generados el ' + new Date().toISOString());
-console.log('# Guárdalos en Bitwarden ahora.');
+console.log('# Secrets generated on ' + new Date().toISOString());
+console.log('# Save them in your password manager now.');
 console.log('');
 console.log('ENCRYPTION_KEY=' + generateBase64Url(32));
 console.log('SEARCH_HMAC_KEY=' + generateBase64Url(32));

@@ -1,25 +1,25 @@
 openapi: 3.0.3
 info:
   title: Personal Memory OS API
-  description: API REST para gestión de memoria personal universal.
+  description: REST API for universal personal memory management.
   version: 1.0.0
   contact:
     name: Personal Memory OS
 servers:
-  - url: https://personal-memory-os.<subdominio>.workers.dev/api/v1
+  - url: https://personal-memory-os.<subdomain>.workers.dev/api/v1
     description: Cloudflare Workers production
 paths:
   /me:
     get:
-      summary: Información del usuario autenticado
+      summary: Authenticated user information
       security:
         - bearerAuth: []
       responses:
         '200':
-          description: Datos de sesión
+          description: Session data
   /memories:
     get:
-      summary: Listar memorias
+      summary: List memories
       security:
         - bearerAuth: []
       parameters:
@@ -38,9 +38,9 @@ paths:
             default: 20
       responses:
         '200':
-          description: Lista de memorias
+          description: List of memories
     post:
-      summary: Crear memoria
+      summary: Create memory
       security:
         - bearerAuth: []
       requestBody:
@@ -51,10 +51,10 @@ paths:
               $ref: '#/components/schemas/CreateMemoryInput'
       responses:
         '201':
-          description: Memoria creada
+          description: Memory created
   /memories/{id}:
     get:
-      summary: Obtener memoria por ID
+      summary: Get memory by ID
       security:
         - bearerAuth: []
       parameters:
@@ -66,9 +66,9 @@ paths:
             format: uuid
       responses:
         '200':
-          description: Memoria
+          description: Memory
     patch:
-      summary: Actualizar memoria
+      summary: Update memory
       security:
         - bearerAuth: []
       requestBody:
@@ -79,17 +79,17 @@ paths:
               $ref: '#/components/schemas/UpdateMemoryInput'
       responses:
         '200':
-          description: Memoria actualizada
+          description: Memory updated
     delete:
-      summary: Marcar memoria como olvidada
+      summary: Mark memory as forgotten
       security:
         - bearerAuth: []
       responses:
         '200':
-          description: Operación exitosa
+          description: Successful operation
   /search:
     post:
-      summary: Buscar memorias
+      summary: Search memories
       security:
         - bearerAuth: []
       requestBody:
@@ -100,10 +100,10 @@ paths:
               $ref: '#/components/schemas/SearchMemoryInput'
       responses:
         '200':
-          description: Resultados de búsqueda
+          description: Search results
   /context:
     post:
-      summary: Obtener contexto relevante
+      summary: Get relevant context
       security:
         - bearerAuth: []
       requestBody:
@@ -114,17 +114,17 @@ paths:
               $ref: '#/components/schemas/ContextQueryInput'
       responses:
         '200':
-          description: Contexto
+          description: Context
   /clients:
     get:
-      summary: Listar clientes MCP
+      summary: List MCP clients
       security:
         - bearerAuth: []
       responses:
         '200':
-          description: Lista de clientes
+          description: List of clients
     post:
-      summary: Crear cliente MCP
+      summary: Create MCP client
       security:
         - bearerAuth: []
       requestBody:
@@ -135,10 +135,10 @@ paths:
               $ref: '#/components/schemas/CreateClientInput'
       responses:
         '201':
-          description: Cliente creado
+          description: Client created
   /clients/{id}/token:
     post:
-      summary: Generar token JWT para un cliente
+      summary: Generate JWT token for a client
       security:
         - bearerAuth: []
       parameters:
@@ -150,15 +150,15 @@ paths:
             format: uuid
       responses:
         '200':
-          description: Token generado
+          description: Token generated
   /audit:
     get:
-      summary: Consultar auditoría
+      summary: Query audit log
       security:
         - bearerAuth: []
       responses:
         '200':
-          description: Logs de auditoría
+          description: Audit logs
 components:
   securitySchemes:
     bearerAuth:

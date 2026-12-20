@@ -3,7 +3,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { AppEnv, AuthenticatedContext, ClientScope, SensitivityLevel } from './types';
 import * as jose from 'jose';
 
-const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 días
+const TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 const OAUTH_STATE_TTL_SECONDS = 600; // 10 minutos
 const RATE_LIMIT_WINDOW_SECONDS = 60;
 const RATE_LIMIT_MAX_REQUESTS = 60;

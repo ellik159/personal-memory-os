@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Aplica migraciones SQL versionadas contra TiDB Cloud usando DATABASE_URL.
-// Uso: DATABASE_URL=mysql://... node scripts/migrate.js
+// Applies versioned SQL migrations against TiDB Cloud using DATABASE_URL.
+// Usage: DATABASE_URL=mysql://... node scripts/migrate.js
 
 import { connect } from '@tidbcloud/serverless';
 import { readFile, readdir } from 'node:fs/promises';
@@ -20,7 +20,7 @@ async function loadDatabaseUrl() {
   } catch {
     // ignore
   }
-  throw new Error('DATABASE_URL no encontrada. Configúrala como variable de entorno o en .dev.vars');
+  throw new Error('DATABASE_URL not found. Set it as an environment variable or in .dev.vars');
 }
 
 function splitStatements(sql) {
@@ -63,14 +63,14 @@ async function main() {
   for (const file of files) {
     const version = file.replace(/\.sql$/, '');
     if (applied.has(version)) {
-      console.log(`⏭️  ${file} ya aplicada`);
+      console.log(`⏭️  ${file} already applied`);
       continue;
     }
 
     const sql = await readFile(resolve(migrationsDir, file), 'utf8');
     const statements = splitStatements(sql);
 
-    console.log(`🔄 Aplicando ${file} (${statements.length} sentencias)`);
+    console.log(`🔄 Applying ${file} (${statements.length} statements)`);
     for (const stmt of statements) {
       await conn.execute(stmt);
     }
@@ -79,14 +79,14 @@ async function main() {
       version,
       new Date().toISOString(),
     ]);
-    console.log(`✅ ${file} aplicada`);
+    console.log(`✅ ${file} applied`);
   }
 
-  console.log('🚀 Migraciones completadas');
+  console.log('🚀 Migrations completed');
   process.exit(0);
 }
 
 main().catch((err) => {
-  console.error('Error aplicando migraciones:', err);
+  console.error('Error applying migrations:', err);
   process.exit(1);
 });

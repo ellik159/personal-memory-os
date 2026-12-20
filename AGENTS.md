@@ -1,21 +1,21 @@
 # AGENTS.md — Personal Memory OS
 
-## Reglas inviolables
+## Inviolable rules
 
-1. **Seguridad primero.** Nunca se registran valores descifrados, claves ni secretos. Todo secreto vive en `wrangler secret` o GitHub Secrets.
-2. **Coste 0 euros.** Se usan capas gratuitas de Cloudflare (Workers Free, KV Free) y TiDB Cloud Starter (5 instancias gratis, 5 GiB row storage, 5 GiB columnar storage, 50 M RU/mes por instancia). No se activan servicios de pago sin autorización explícita.
-3. **Determinismo offline.** Los tests se ejecutan sin internet usando el runtime de Vitest y mocks del repositorio TiDB.
-4. **Código tipado.** TypeScript en modo estricto. Zod para validación de entradas.
-5. **Un único comando de verdad.** Todo cambio debe pasar `npm run check` antes de considerarse terminado.
-6. **Sin servidores permanentes.** Solo Cloudflare Workers serverless.
-7. **Portabilidad.** Exportación/importación JSON versionada y esquema documentado para migrar a SQLite/PostgreSQL. La capa de persistencia está desacoplada mediante `IMemoryRepository`.
-8. **No inventar criptografía.** Se usa Web Crypto API (AES-256-GCM) con nonces aleatorios y AAD.
-9. **No datos personales en tests.** Se usan datos ficticios hasta verificar controles de seguridad.
-10. **Autenticación != autorización.** Iniciar sesión con GitHub no concede acceso; se verifica identidad y permisos en cada operación.
-11. **Base de datos propietaria.** Los datos personales se cifran antes de enviarse a TiDB Cloud. La clave de cifrado nunca sale de Cloudflare Workers Secrets.
-12. **Sin SQL arbitrario.** No se exponen herramientas MCP ni endpoints REST que permitan ejecutar SQL libre.
+1. **Security first.** Never log decrypted values, keys, or secrets. All secrets live in `wrangler secret` or GitHub Secrets.
+2. **Zero euro cost.** Use free tiers of Cloudflare (Workers Free, KV Free) and TiDB Cloud Starter (5 free instances, 5 GiB row storage, 5 GiB columnar storage, 50 M RU/month per instance). Do not activate paid services without explicit authorization.
+3. **Offline determinism.** Tests run without internet using the Vitest runtime and TiDB repository mocks.
+4. **Typed code.** TypeScript in strict mode. Zod for input validation.
+5. **Single source of truth.** Every change must pass `npm run check` before being considered done.
+6. **No permanent servers.** Only Cloudflare Workers serverless.
+7. **Portability.** Versioned JSON export/import and documented schema to migrate to SQLite/PostgreSQL. The persistence layer is decoupled through `IMemoryRepository`.
+8. **Do not invent cryptography.** Use the Web Crypto API (AES-256-GCM) with random nonces and AAD.
+9. **No personal data in tests.** Use synthetic data until security controls are verified.
+10. **Authentication != authorization.** Signing in with GitHub does not grant access; identity and permissions are verified on every operation.
+11. **Owner database.** Personal data is encrypted before being sent to TiDB Cloud. The encryption key never leaves Cloudflare Workers Secrets.
+12. **No arbitrary SQL.** Do not expose MCP tools or REST endpoints that allow free SQL execution.
 
-## Estructura de carpetas
+## Folder structure
 
 ```
 personal-memory-os/
@@ -27,46 +27,48 @@ personal-memory-os/
 ├── tsconfig.json
 ├── wrangler.toml
 ├── .gitignore
-├── migrations/            # Migraciones SQL versionadas para TiDB Cloud (MySQL-compatible)
+├── migrations/            # Versioned SQL migrations for TiDB Cloud (MySQL-compatible)
 ├── src/
-│   ├── index.ts           # Entry point del Worker
-│   ├── types.ts           # Tipos compartidos y AppEnv
-│   ├── crypto.ts          # Cifrado/descifrado AES-256-GCM
-│   ├── db.ts              # Funciones de mapping + factory createRepository()
+│   ├── index.ts           # Worker entry point
+│   ├── types.ts           # Shared types and AppEnv
+│   ├── crypto.ts          # AES-256-GCM encryption/decryption
+│   ├── db.ts              # Mapping functions + createRepository() factory
 │   ├── repositories/
-│   │   ├── types.ts       # Interfaz IMemoryRepository
-│   │   └── tidb.ts        # Implementación TiDB Cloud con @tidbcloud/serverless
+│   │   ├── types.ts       # IMemoryRepository interface
+│   │   └── tidb.ts        # TiDB Cloud implementation with @tidbcloud/serverless
 │   ├── services/
-│   │   ├── memory.ts      # Gestión de memorias
-│   │   ├── context.ts     # Recuperación de contexto
-│   │   └── audit.ts       # Auditoría
-│   ├── auth.ts            # OAuth + autorización
-│   ├── mcp.ts             # Servidor MCP remoto (Streamable HTTP)
-│   ├── api.ts             # API REST versionada
-│   └── web.ts             # Panel web de administración
-├── public/                # Assets estáticos del panel
+│   │   ├── memory.ts      # Memory management
+│   │   ├── search.ts      # Hybrid retrieval engine
+│   │   ├── context.ts     # Context recovery
+│   │   ├── embedding.ts   # Embedding generation and indexing
+│   │   └── audit.ts       # Audit logging
+│   ├── auth.ts            # OAuth + authorization
+│   ├── mcp.ts             # Remote MCP server (Streamable HTTP)
+│   ├── api.ts             # Versioned REST API
+│   └── web.ts             # Web admin panel
+├── public/                # Static assets for the panel
 ├── tests/
-│   ├── unit/              # Tests unitarios
-│   └── integration/       # Tests de integración
-└── docs/                  # Documentación adicional
+│   ├── unit/              # Unit tests
+│   └── integration/       # Integration tests
+└── docs/                  # Additional documentation
 ```
 
-## Comandos exactos
+## Exact commands
 
-- `npm run check` — `tsc --noEmit && npm run lint && vitest run && npm run typecheck`.
+- `npm run check` — `tsc --noEmit && npm run lint && vitest run`.
 - `npm run lint` — `eslint src tests`.
 - `npm run format` — `prettier --write .`.
 - `npm run typecheck` — `tsc --noEmit`.
 - `npm run test` — `vitest run`.
 - `npm run dev` — `wrangler dev`.
 - `npm run deploy` — `wrangler deploy`.
-- `npm run db:migrate` — aplica `migrations/` contra TiDB Cloud usando `DATABASE_URL`.
+- `npm run db:migrate` — applies `migrations/` against TiDB Cloud using `DATABASE_URL`.
 
-## Notas sobre TiDB Cloud
+## TiDB Cloud notes
 
-- Driver oficial: `@tidbcloud/serverless` (HTTP sobre el edge).
-- `DATABASE_URL` debe guardarse como Workers Secret: `mysql://usuario:password@host.gateway.cloudtifregion.com:4000/base`.
-- No usar múltiples sentencias SQL en una sola ejecución.
-- `COUNT(*)` se devuelve como string BIGINT; convertir con `Number()`.
-- Usar `INSERT IGNORE` en lugar de `INSERT OR IGNORE` de SQLite.
-- Usar `?` posicional (sin índices numéricos) para parámetros.
+- Official driver: `@tidbcloud/serverless` (HTTP over the edge).
+- `DATABASE_URL` must be saved as a Workers Secret: `mysql://user:password@host.gateway.cloudtifregion.com:4000/database`.
+- Do not use multiple SQL statements in a single execution.
+- `COUNT(*)` is returned as a BIGINT string; convert with `Number()`.
+- Use `INSERT IGNORE` instead of SQLite's `INSERT OR IGNORE`.
+- Use positional `?` parameters (no numeric indices).

@@ -4,9 +4,9 @@ compatibility_date = "2024-12-18"
 compatibility_flags = ["nodejs_compat"]
 assets = { directory = "./public" }
 
-# Plan gratuito: Cloudflare Workers Free + TiDB Cloud Starter Free.
-# Límites Cloudflare Workers Free: 100.000 requests/día, 10 ms CPU/invocación.
-# Límites TiDB Cloud Starter Free: 5 GiB row storage, 5 GiB columnar storage, 50 M RU/mes.
+# Free tier: Cloudflare Workers Free + TiDB Cloud Starter Free.
+# Cloudflare Workers Free limits: 100,000 requests/day, 10 ms CPU/invocation.
+# TiDB Cloud Starter Free limits: 5 GiB row storage, 5 GiB columnar storage, 50 M RU/month.
 
 [[kv_namespaces]]
 binding = "AUTH_KV"
@@ -25,14 +25,14 @@ EMBEDDINGS_MODEL = "@cf/baai/bge-m3"
 EMBEDDINGS_DIMENSIONS = "1024"
 EMBEDDINGS_DAILY_BUDGET = "5000"
 
-# Secrets (no incluir aquí; usar wrangler secret put):
-# DATABASE_URL          - URL de conexión a TiDB Cloud (mysql://usuario:password@host/base)
-# ENCRYPTION_KEY        - clave AES-256 en formato base64url
-# SEARCH_HMAC_KEY       - clave HMAC-SHA256 en base64url para índices ciegos
-# JWT_SECRET            - clave para firmar JWT
-# GITHUB_CLIENT_ID      - OAuth App GitHub
-# GITHUB_CLIENT_SECRET  - OAuth App GitHub
-# ALLOWED_GITHUB_USER_ID - ID numérico de usuario GitHub autorizado
+# Secrets (do not include here; use wrangler secret put):
+# DATABASE_URL          - TiDB Cloud connection URL (mysql://user:password@host/database)
+# ENCRYPTION_KEY        - AES-256 key in base64url format
+# SEARCH_HMAC_KEY       - HMAC-SHA256 key in base64url for blind indexes
+# JWT_SECRET            - key for signing JWTs
+# GITHUB_CLIENT_ID      - GitHub OAuth App
+# GITHUB_CLIENT_SECRET  - GitHub OAuth App
+# ALLOWED_GITHUB_USER_ID - authorized GitHub user numeric ID
 
 [observability.logs]
 enabled = true

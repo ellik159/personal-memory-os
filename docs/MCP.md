@@ -1,4 +1,4 @@
-# Guía de conexión MCP
+# MCP Connection Guide
 
 ## Endpoint
 
@@ -6,53 +6,53 @@
 https://personal-memory-os.saltonube99.workers.dev/mcp
 ```
 
-Transporte: Streamable HTTP (especificación MCP 2025-06-18).
-Autenticación: OAuth 2.0 con GitHub o Bearer token JWT de cliente.
+Transport: Streamable HTTP (MCP specification 2025-06-18).
+Authentication: OAuth 2.0 with GitHub, or a JWT client Bearer token.
 
-## Discovery OAuth
+## OAuth discovery
 
 - `GET https://personal-memory-os.saltonube99.workers.dev/.well-known/oauth-protected-resource`
 - `GET https://personal-memory-os.saltonube99.workers.dev/.well-known/oauth-protected-resource/mcp`
 - `GET https://personal-memory-os.saltonube99.workers.dev/.well-known/oauth-authorization-server`
 
-## Obtener un token de cliente
+## Obtaining a client token
 
-1. Inicia sesión en el panel web con GitHub: `https://personal-memory-os.saltonube99.workers.dev/web`
-2. Ve a la pestaña "Agentes".
-3. Crea un cliente con los scopes necesarios (`memory:read`, `memory:write`).
-4. Pulsa "Generar secret" y copia el token mostrado.
+1. Sign in to the web panel with GitHub: `https://personal-memory-os.saltonube99.workers.dev/web`
+2. Go to the "Agents" tab.
+3. Create a client with the required scopes (`memory:read`, `memory:write`).
+4. Click "Generate secret" and copy the displayed token.
 
-## Clientes soportados
+## Supported clients
 
 ### ChatGPT web
 
-1. Crea un cliente en el panel web y anota el `Client ID` y `Client Secret`.
-2. En ChatGPT → Settings → Apps → Build a GPT / Custom MCP connector.
-3. URL del servidor MCP: `https://personal-memory-os.saltonube99.workers.dev/mcp`
-4. Selecciona "Use your own OAuth client credentials".
-5. Introduce:
-   - Callback URL: la que te indica ChatGPT.
-   - OAuth client ID: tu `Client ID`.
-   - OAuth client secret: tu `Client Secret`.
+1. Create a client in the web panel and note the `Client ID` and `Client Secret`.
+2. In ChatGPT → Settings → Apps → Build a GPT / Custom MCP connector.
+3. MCP server URL: `https://personal-memory-os.saltonube99.workers.dev/mcp`
+4. Select "Use your own OAuth client credentials".
+5. Enter:
+   - Callback URL: the one provided by ChatGPT.
+   - OAuth client ID: your `Client ID`.
+   - OAuth client secret: your `Client Secret`.
    - Token endpoint auth method: `client_secret_post`.
-6. Scopes por defecto: `mcp`, `memory:read`, `memory:write`.
-7. Guarda y autoriza el conector.
+6. Default scopes: `mcp`, `memory:read`, `memory:write`.
+7. Save and authorize the connector.
 
 ### Claude web
 
-Configura un conector personalizado con la URL MCP y el token de cliente en el header `Authorization: Bearer <token>`.
+Configure a custom connector with the MCP URL and the client token in the `Authorization: Bearer <token>` header.
 
 ### Claude Code / Claude Desktop
 
-Claude Desktop soporta principalmente stdio. Para MCP remoto, usa un proxy local o configura el servidor MCP remoto si la versión lo soporta.
+Claude Desktop mainly supports stdio. For remote MCP, use a local proxy or configure the remote MCP server if your version supports it.
 
 ### Codex / OpenAI Responses API
 
-Configura el endpoint MCP remoto en la API de Responses o en el cliente Codex.
+Configure the remote MCP endpoint in the Responses API or in the Codex client.
 
-### Agentes propios
+### Custom agents
 
-Usa `@modelcontextprotocol/client`:
+Use `@modelcontextprotocol/client`:
 
 ```ts
 import { Client } from '@modelcontextprotocol/client';
@@ -66,7 +66,7 @@ await client.connect(
 );
 ```
 
-## Herramientas disponibles
+## Available tools
 
 - `get_profile`
 - `get_memory`
@@ -81,10 +81,10 @@ await client.connect(
 - `add_relationship`
 - `create_client` (admin)
 
-## Permisos
+## Permissions
 
-- `memory:read`: lectura.
-- `memory:write`: creación, actualización, olvido, relaciones.
-- `memory:admin`: gestión de clientes y auditoría.
+- `memory:read`: read access.
+- `memory:write`: create, update, forget, and relationship operations.
+- `memory:admin`: client and audit management.
 
-Cada cliente tiene un nivel máximo de sensibilidad (`low`, `medium`, `high`, `critical`).
+Each client has a maximum sensitivity level (`low`, `medium`, `high`, `critical`).

@@ -1,42 +1,42 @@
 # Personal Memory OS
 
-Sistema de memoria personal universal, persistente, portable y de propiedad exclusiva, accesible desde cualquier agente de IA mediante MCP remoto y API REST. Desplegado en Cloudflare Workers Free con TiDB Cloud Starter y KV.
+A universal, persistent, portable, and owner-controlled personal memory system, accessible from any AI agent via remote MCP and a versioned REST API. Runs on the free tiers of Cloudflare Workers and TiDB Cloud.
 
-URL pública: `https://personal-memory-os.saltonube99.workers.dev`
+Public demo: `https://personal-memory-os.saltonube99.workers.dev`
 
-## Estado
+## Status
 
-- Código implementado y validado con `npm run check`.
-- Infraestructura creada en Cloudflare (Worker, KV, AI binding, secrets criptográficos).
-- Base de datos TiDB Cloud Starter conectada y migrada.
-- Motor de recuperación híbrida: estructural + léxica + relacional + semántica opcional.
-- Embeddings desactivados por defecto; se activan con `EMBEDDINGS_ENABLED=true`.
+- Code implemented and validated with `npm run check`.
+- Infrastructure deployed on Cloudflare (Worker, KV, AI binding, cryptographic secrets).
+- TiDB Cloud Starter database connected and migrated.
+- Hybrid retrieval engine: structural + lexical + relational + optional semantic search.
+- Embeddings enabled by default for `low`-sensitivity memories.
 
-## Arquitectura
+## Architecture
 
 ```
                     Cloudflare Worker
-   /mcp (MCP Streamable HTTP)      /api/v1 (REST)      /web (panel)      /auth (OAuth)
-            │                          │                  │                  │
-            └──────────────────────────┴──────────────────┘                  │
-                         │                                                   │
-     SearchService (híbrido: estructural, léxico, relacional, semántico)     │
-                         │                                                   │
-       MemoryService ─ ContextService ─ AuditService                         │
-                         │                                                   │
-                 Crypto Service (AES-256-GCM)                                │
-                         │                                                   │
-        ┌────────────────┼────────────────┬─────────────┐                    │
-        ▼                ▼                ▼             ▼                    │
-   TiDB Cloud     Cloudflare KV      Workers Secrets  Workers AI        GitHub OAuth
+   /mcp (MCP Streamable HTTP)      /api/v1 (REST)      /web (admin panel)      /auth (OAuth)
+            │                          │                     │                       │
+            └──────────────────────────┴─────────────────────┘                       │
+                         │                                                           │
+     SearchService (hybrid: structural, lexical, relational, semantic)                │
+                         │                                                           │
+       MemoryService ─ ContextService ─ AuditService                                 │
+                         │                                                           │
+                 Crypto Service (AES-256-GCM)                                        │
+                         │                                                           │
+        ┌────────────────┼────────────────┬─────────────┐                           │
+        ▼                ▼                ▼             ▼                           │
+   TiDB Cloud     Cloudflare KV      Workers Secrets  Workers AI              GitHub OAuth
    (MySQL-compatible, vector search)
 ```
 
 ## Stack
 
-- TypeScript estricto
-- Cloudflare Workers Free + KV + Workers AI (binding opcional)
-- TiDB Cloud Starter (MySQL-compatible, vector search incluido, 0 € dentro de la cuota gratuita)
+- Strict TypeScript
+- Cloudflare Workers Free + KV + optional Workers AI
+- TiDB Cloud Starter (MySQL-compatible, includes vector search)
 - MCP SDK v2 (`@modelcontextprotocol/server`)
 - Hono
 - Zod v4
@@ -44,99 +44,99 @@ URL pública: `https://personal-memory-os.saltonube99.workers.dev`
 - Jose (JWT)
 - Vitest
 
-## Motor de recuperación híbrida
+## Hybrid retrieval engine
 
-`SearchService` combina cuatro fuentes de relevancia mediante Reciprocal Rank Fusion:
+`SearchService` combines four relevance signals using Reciprocal Rank Fusion:
 
-1. **Estructural**: filtros SQL por namespace, categoría, subcategoría, etiquetas, estado, etc.
-2. **Léxica**: coincidencia de palabras en `logical_key`, `title_plain` y `source`.
-3. **Relacional**: expansión limitada de vecinos mediante `memory_relationships`.
-4. **Semántica** (opcional): embeddings `bge-m3` via Workers AI + `VEC_COSINE_DISTANCE` en TiDB vector search.
+1. **Structural**: SQL filters by namespace, category, subcategory, tags, status, etc.
+2. **Lexical**: word matches on `logical_key`, `title_plain`, and `source`.
+3. **Relational**: limited neighbor expansion through `memory_relationships`.
+4. **Semantic** (optional): `bge-m3` embeddings via Workers AI + `VEC_COSINE_DISTANCE` on TiDB vector search.
 
-La búsqueda semántica está desactivada por defecto y solo indexa memorias con `sensitivityLevel: low`. Las consultas y contenidos sensibles nunca se envían a Workers AI.
+Semantic search is enabled by default and only indexes memories with `sensitivityLevel: low`. Sensitive queries and contents are never sent to Workers AI.
 
-## Seguridad
+## Security
 
-- Cifrado AES-256-GCM de contenidos, títulos sensibles e historial.
-- Nonce aleatorio de 96 bits por operación.
-- AAD vincula ciphertext con id de registro y versión.
-- Claves en Workers Secrets; versión de clave soporta rotación.
-- OAuth 2.0 con GitHub; acceso restringido a un único `ALLOWED_GITHUB_USER_ID`.
-- Scopes `memory:read`, `memory:write`, `memory:admin`.
-- Rate limiting por IP con KV.
-- SQL parametrizado; sin ejecución SQL arbitraria.
-- Embeddings tratados como datos derivados sensibles; solo para contenido `low` y con consentimiento explícito de activación.
+- AES-256-GCM encryption for contents, sensitive titles, and history.
+- Random 96-bit nonce per operation.
+- AAD binds ciphertext to record id and version.
+- Keys live in Workers Secrets; key versioning supports rotation.
+- GitHub OAuth 2.0 restricted to a single `ALLOWED_GITHUB_USER_ID`.
+- Scopes: `memory:read`, `memory:write`, `memory:admin`.
+- IP-based rate limiting with KV.
+- Parameterized SQL; no arbitrary SQL execution exposed.
+- Embeddings are treated as derived sensitive data; only `low`-sensitivity content is indexed.
 
-Metadatos visibles en TiDB Cloud: id, namespace, category, subcategory, logical_key (metadatos de baja sensibilidad), tags, source, sensitivity_level, confidence_level, fechas, status, version. Contenidos cifrados antes de salir del Worker.
+Visible metadata in TiDB Cloud: id, namespace, category, subcategory, logical_key, tags, source, sensitivity_level, confidence_level, dates, status, version. All contents are encrypted before leaving the Worker.
 
-## Configuración local
+## Local setup
 
 ```bash
-nvm use 20 # o 24
+nvm use 20 # or 24
 npm install
 cp .dev.vars.example .dev.vars
-# Rellena .dev.vars con DATABASE_URL y demás secrets
+# Fill .dev.vars with DATABASE_URL and other secrets
 npm run check
 ```
 
-## Crear base de datos TiDB Cloud Starter
+## Create a TiDB Cloud Starter database
 
-1. Ve a [TiDB Cloud](https://tidbcloud.com) e inicia sesión.
-2. Crea un cluster **TiDB Cloud Starter** (MySQL-compatible).
-3. Selecciona una región europea si está disponible.
-4. Asegúrate de que el **Spending Limit** está en **0 USD**.
-5. Crea la base de datos `personal_memory_os` y un usuario exclusivo para la aplicación con permisos mínimos (`SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE`, `INDEX`, `DROP`, `ALTER`).
-6. Guarda la cadena de conexión pública (`mysql://...`).
-7. Añádela como secret:
+1. Go to [TiDB Cloud](https://tidbcloud.com) and sign in.
+2. Create a **TiDB Cloud Serverless** cluster (MySQL-compatible, free tier).
+3. Select a region close to you.
+4. Ensure the **Spending Limit** is set to **0 USD**.
+5. Create the database `personal_memory_os` and an application user with minimal privileges (`SELECT`, `INSERT`, `UPDATE`, `DELETE`, `CREATE`, `INDEX`, `DROP`, `ALTER`).
+6. Save the public connection string (`mysql://...`).
+7. Add it as a secret:
 
 ```bash
 npx wrangler secret put DATABASE_URL
 ```
 
-Y en local:
+For local development:
 
 ```bash
-# Edita .dev.vars
-DATABASE_URL=mysql://usuario:password@host.gateway.cloudtifregion.com:4000/personal_memory_os
+# Edit .dev.vars
+DATABASE_URL=mysql://user:password@host.gateway.cloudtifregion.com:4000/personal_memory_os
 ```
 
-## Migraciones
+## Migrations
 
-Aplicar en local (usa DATABASE_URL de .dev.vars):
+Apply locally (uses `.dev.vars`):
 
 ```bash
 npm run db:migrate
 ```
 
-Aplicar en producción (usa el secret de Wrangler):
+Apply in production (uses Wrangler secret):
 
 ```bash
 npx wrangler secret put DATABASE_URL
 npm run db:migrate
 ```
 
-Las migraciones son idempotentes y registran su versión en `schema_migrations`.
+Migrations are idempotent and track their version in `schema_migrations`.
 
-## Despliegue
+## Deployment
 
-### 1. Recursos creados
+### 1. Resources already created
 
-- KV namespace `AUTH_KV` (`b52f888c7a1242cd8594932f2fb2672d`)
-- Worker `personal-memory-os` en `https://personal-memory-os.saltonube99.workers.dev`
+- KV namespace `AUTH_KV`
+- Worker `personal-memory-os` at `https://personal-memory-os.saltonube99.workers.dev`
 - AI binding `AI`
-- Cron trigger cada 10 minutos para `embedding_jobs`
+- Cron trigger every 10 minutes for `embedding_jobs`
 - Secrets: `DATABASE_URL`, `ENCRYPTION_KEY`, `SEARCH_HMAC_KEY`, `JWT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `ALLOWED_GITHUB_USER_ID`
 
-### 2. Configurar GitHub OAuth App
+### 2. Configure GitHub OAuth App
 
-1. Ve a GitHub → Settings → Developer settings → OAuth Apps → New OAuth App.
+1. Go to GitHub → Settings → Developer settings → OAuth Apps → New OAuth App.
 2. Application name: `Personal Memory OS`
 3. Homepage URL: `https://personal-memory-os.saltonube99.workers.dev`
 4. Authorization callback URL: `https://personal-memory-os.saltonube99.workers.dev/auth/github/callback`
-5. Registra la app y copia Client ID y Client Secret.
-6. Obtén tu GitHub user ID: `curl https://api.github.com/users/<tu-usuario>` → campo `id`.
+5. Register and copy Client ID and Client Secret.
+6. Get your GitHub user ID: `curl https://api.github.com/users/<your-username>` → field `id`.
 
-Configura los secrets si cambian:
+Configure the secrets if you change them:
 
 ```bash
 npx wrangler secret put GITHUB_CLIENT_ID
@@ -144,35 +144,35 @@ npx wrangler secret put GITHUB_CLIENT_SECRET
 npx wrangler secret put ALLOWED_GITHUB_USER_ID
 ```
 
-Redespliega:
+Redeploy:
 
 ```bash
 npm run deploy
 ```
 
-## Uso
+## Usage
 
-### Panel web
+### Web panel
 
-Abre `https://personal-memory-os.saltonube99.workers.dev/web` e inicia sesión con GitHub.
+Open `https://personal-memory-os.saltonube99.workers.dev/web` and sign in with GitHub.
 
-### Conectar clientes MCP
+### Connect MCP clients
 
-URL MCP: `https://personal-memory-os.saltonube99.workers.dev/mcp`
+MCP URL: `https://personal-memory-os.saltonube99.workers.dev/mcp`
 
-Documentos de descubrimiento OAuth:
+OAuth discovery documents:
 
-- `https://personal-memory-os.saltonube99.workers.dev/.well-known/oauth-protected-resource`
-- `https://personal-memory-os.saltonube99.workers.dev/.well-known/oauth-protected-resource/mcp`
-- `https://personal-memory-os.saltonube99.workers.dev/.well-known/oauth-authorization-server`
+- `/.well-known/oauth-protected-resource`
+- `/.well-known/oauth-protected-resource/mcp`
+- `/.well-known/oauth-authorization-server`
 
-Para ChatGPT connector, selecciona "Use your own OAuth client credentials" e introduce el Client ID/Secret generado en el panel web.
+For the ChatGPT connector, choose "Use your own OAuth client credentials" and enter the Client ID/Secret generated in the web panel.
 
-Véase `docs/MCP.md` para configuración específica de ChatGPT, Claude, Codex, etc.
+See `docs/MCP.md` for detailed configuration of ChatGPT, Claude, Codex, and custom agents.
 
-### API REST
+### REST API
 
-Documentación OpenAPI/Swagger disponible en `openapi.yaml`. Endpoints principales:
+Main endpoints:
 
 - `GET/POST /api/v1/memories`
 - `GET/PATCH/DELETE /api/v1/memories/:id`
@@ -182,54 +182,70 @@ Documentación OpenAPI/Swagger disponible en `openapi.yaml`. Endpoints principal
 - `GET /api/v1/clients`
 - `GET /api/v1/audit`
 
-## Activar búsqueda semántica (opcional)
+## Enable semantic search (enabled by default)
 
-1. Confirma que el modelo y la política de privacidad de Workers AI son aceptables para tu caso.
-2. Establece la variable:
+Semantic search is controlled by the variable:
 
 ```bash
-npx wrangler vars put EMBEDDINGS_ENABLED --value true
+# Disable
+EMBEDDINGS_ENABLED=false
+
+# Enable (default)
+EMBEDDINGS_ENABLED=true
 ```
 
-3. Opcionalmente ajusta `EMBEDDINGS_DAILY_BUDGET` (por defecto 5000 embeddings/día).
-4. Los embeddings se generan sincrónicamente al crear/actualizar memorias `low`; si fallan, se encolan en `embedding_jobs` y se reintentan cada 10 minutos via Cron trigger.
+In Wrangler v3, edit `wrangler.toml` and redeploy:
+
+```toml
+[vars]
+EMBEDDINGS_ENABLED = "true"
+EMBEDDINGS_DAILY_BUDGET = "5000"
+```
+
+Embeddings are generated synchronously on create/update for `low`-sensitivity memories. On failure, they are enqueued in `embedding_jobs` and retried every 10 minutes via Cron trigger.
 
 ## Benchmarks
 
-Script de benchmark sintético contra TiDB Cloud:
+Synthetic benchmark against TiDB Cloud:
 
 ```bash
 node scripts/benchmark.js --count 100 --cleanup
 ```
 
-Aviso: consume RU de tu cuota gratuita. Empieza con recuentos pequeños.
+Embedding benchmark:
+
+```bash
+node scripts/embedding-benchmark.js
+```
+
+Warning: these consume RU from your free quota; start with small counts.
 
 ## Tests
 
 ```bash
 npm run check   # tsc + lint + tests
-npm run test    # solo tests
+npm run test    # tests only
 ```
 
-## Costes y límites
+## Costs and limits
 
-Todo el stack usa capas gratuitas:
+Everything runs on free tiers:
 
-- **Cloudflare Workers Free**: 100.000 requests/día, 10 ms CPU/invocación.
-- **Cloudflare KV Free**: 100 K reads/día, 1 K writes/día, 1 GB storage.
-- **Cloudflare Workers AI Free**: cuota limitada en neurons/día; embeddings desactivados por defecto para evitar consumo involuntario.
-- **TiDB Cloud Starter Free**: 5 GiB row storage, 5 GiB columnar storage, 50 M RU/mes por instancia (hasta 5 instancias gratuitas por organización); incluye vector search.
+- **Cloudflare Workers Free**: 100,000 requests/day, 10 ms CPU/invocation.
+- **Cloudflare KV Free**: 100K reads/day, 1K writes/day, 1GB storage.
+- **Cloudflare Workers AI Free**: limited neurons/day; embeddings are enabled but budgeted.
+- **TiDB Cloud Starter Free**: 5 GiB row storage, 5 GiB columnar storage, 50M RU/month per instance; includes vector search.
 
-Coste previsto: **0 €/mes** dentro de los límites gratuitos. Si se agotan las RU, TiDB throttleará la instancia hasta el mes siguiente; no genera cargo si el spending limit es 0 USD. La búsqueda semántica tiene un presupuesto diario configurable (`EMBEDDINGS_DAILY_BUDGET`) y se degrada gracefulmente si se agota.
+Expected cost: **0 €/month** within free limits. If RU runs out, TiDB throttles the instance until the next month; no charge if the spending limit is 0 USD. Semantic search has a configurable daily budget (`EMBEDDINGS_DAILY_BUDGET`) and degrades gracefully if exhausted.
 
-## Backups y portabilidad
+## Backups and portability
 
-Véase `docs/BACKUPS.md`.
+See `docs/BACKUPS.md`.
 
-## Instrucciones para agentes
+## Agent instructions
 
-Véase `AGENTS_INSTRUCTIONS.md`.
+See `docs/AGENT_INSTRUCTIONS.md`.
 
-## Licencia
+## License
 
-MIT. Véase [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

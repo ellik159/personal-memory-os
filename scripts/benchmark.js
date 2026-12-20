@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Benchmark sintético contra TiDB Cloud.
-// Uso: DATABASE_URL=... node scripts/benchmark.js --count 100 --cleanup
-// Aviso: usa RU de tu cuota gratuita; comienza con recuentos pequeños y un namespace aislado.
+// Synthetic benchmark against TiDB Cloud.
+// Usage: DATABASE_URL=... node scripts/benchmark.js --count 100 --cleanup
+// Warning: uses RU from your free quota; start with small counts and an isolated namespace.
 
 import { connect } from '@tidbcloud/serverless';
 import { readFile } from 'node:fs/promises';
@@ -17,7 +17,7 @@ async function loadDatabaseUrl() {
     const match = content.match(/^DATABASE_URL=(.+)$/m);
     if (match) return match[1].trim();
   } catch {}
-  throw new Error('DATABASE_URL no encontrada');
+  throw new Error('DATABASE_URL not found');
 }
 
 function parseArgs() {
@@ -40,10 +40,10 @@ async function main() {
 
   if (cleanup) {
     await conn.execute('DELETE FROM memories WHERE namespace = ?', [NAMESPACE]);
-    console.log(`🧹 Limpiadas memorias previas de namespace ${NAMESPACE}`);
+    console.log(`🧹 Cleaned previous memories in namespace ${NAMESPACE}`);
   }
 
-  console.log(`⏱️ Insertando ${count} memorias sintéticas...`);
+  console.log(`⏱️ Inserting ${count} synthetic memories...`);
   const insertStart = performance.now();
   for (let i = 0; i < count; i++) {
     const id = crypto.randomUUID();
@@ -61,7 +61,7 @@ async function main() {
         category,
         'benchmark',
         `key-${i}`,
-        `Título ${i}`,
+        `Title ${i}`,
         null,
         null,
         null,
@@ -83,18 +83,18 @@ async function main() {
     );
   }
   const insertMs = performance.now() - insertStart;
-  console.log(`✅ Insertadas en ${insertMs.toFixed(1)} ms (${(insertMs / count).toFixed(2)} ms/memoria)`);
+  console.log(`✅ Inserted in ${insertMs.toFixed(1)} ms (${(insertMs / count).toFixed(2)} ms/memory)`);
 
-  console.log('🔍 Midiendo búsqueda estructural + paginación...');
+  console.log('🔍 Measuring structural search + pagination...');
   const searchStart = performance.now();
   await conn.execute(
     'SELECT * FROM memories WHERE namespace = ? AND status = ? ORDER BY updated_at DESC LIMIT 50 OFFSET 0',
     [NAMESPACE, 'active'],
   );
   const searchMs = performance.now() - searchStart;
-  console.log(`✅ Búsqueda en ${searchMs.toFixed(2)} ms`);
+  console.log(`✅ Search in ${searchMs.toFixed(2)} ms`);
 
-  console.log('📊 Contando total...');
+  console.log('📊 Counting total...');
   const countStart = performance.now();
   const totalRows = await conn.execute('SELECT COUNT(*) as total FROM memories WHERE namespace = ?', [NAMESPACE]);
   const countMs = performance.now() - countStart;
@@ -102,13 +102,13 @@ async function main() {
 
   if (cleanup) {
     await conn.execute('DELETE FROM memories WHERE namespace = ?', [NAMESPACE]);
-    console.log('🧹 Datos de benchmark eliminados');
+    console.log('🧹 Benchmark data deleted');
   } else {
-    console.log(`ℹ️ Datos conservados en namespace ${NAMESPACE}; usa --cleanup para borrarlos`);
+    console.log(`ℹ️ Data kept in namespace ${NAMESPACE}; use --cleanup to delete it`);
   }
 }
 
 main().catch((err) => {
-  console.error('Benchmark fallido:', err);
+  console.error('Benchmark failed:', err);
   process.exit(1);
 });
