@@ -253,7 +253,12 @@ export function createAuthRouter(auth: AuthService): Hono<{ Bindings: AuthEnv }>
     const url = new URL(c.req.url);
     const baseUrl = `${url.protocol}//${url.host}`;
     const result = await auth.handleCallback(baseUrl, code, state);
-    if (!result) return c.text('Authentication failed', 401);
+    if (!result) {
+      console.log('[auth] callback failed: handleCallback returned null');
+      return c.text('Authentication failed', 401);
+    }
+
+    console.log('[auth] callback success for user', result.token.slice(0, 10) + '...');
 
     if (result.oauthRequestId) {
       return c.redirect(`/oauth/continue?req=${encodeURIComponent(result.oauthRequestId)}`);
@@ -261,8 +266,8 @@ export function createAuthRouter(auth: AuthService): Hono<{ Bindings: AuthEnv }>
 
     setCookie(c, 'pmos_session', result.token, {
       httpOnly: true,
-      secure: c.env.NODE_ENV === 'production',
-      sameSite: 'Lax',
+      secure: true,
+      sameSite: 'None',
       path: '/',
       maxAge: TOKEN_TTL_SECONDS,
     });
@@ -277,9 +282,17 @@ export function createAuthRouter(auth: AuthService): Hono<{ Bindings: AuthEnv }>
 
   router.get('/me', async (c) => {
     const token = getCookie(c, 'pmos_session');
-    if (!token) return c.json({ authenticated: false }, 401 as const);
+    if (!token) {
+      console.log('[auth] /me: no pmos_session cookie found');
+      return c.json({ authenticated: false }, 401 as const);
+    }
+    console.log('[auth] /me: cookie found, verifying');
     const result = await auth.verifyToken(token);
-    if (!result.success) return c.json({ authenticated: false, error: result.error }, result.status as 401 | 403);
+    if (!result.success) {
+      console.log('[auth] /me: token verification failed:', result.error);
+      return c.json({ authenticated: false, error: result.error }, result.status as 401 | 403);
+    }
+    console.log('[auth] /me: authenticated');
     return c.json({ authenticated: true, userId: result.context.userId, scopes: result.context.scopes });
   });
 
