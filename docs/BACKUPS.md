@@ -1,28 +1,49 @@
 # Backups y recuperación
 
-## Backup de D1
+## Backup de TiDB Cloud
 
-Cloudflare D1 ofrece exportación de la base de datos. También puedes usar `wrangler d1 export`:
+TiDB Cloud Starter realiza backups automáticos diarios con retención de 7 días. Puedes consultarlos en el dashboard de TiDB Cloud.
+
+Además, puedes exportar datos en cualquier momento usando la API del panel o herramientas compatibles con MySQL:
 
 ```bash
-npx wrangler d1 export personal-memory-db --remote --output ./backup.sql
+# Requiere MySQL CLI o mydumper configurado con DATABASE_URL
+mysqldump -h host.gateway.cloudtifregion.com -P 4000 -u usuario -p personal_memory_os > backup.sql
 ```
 
 > El archivo contendrá ciphertexts y metadatos, no texto plano de contenidos.
 
 ## Backup cifrado vía API
 
-El endpoint `/api/v1/export?plain=false` (por defecto) devuelve metadatos. En v1, la exportación cifrada completa requiere un backup de D1 directo. La exportación legible requiere `?plain=true` y acceso admin.
+El endpoint `/api/v1/export?plain=false` (por defecto) devuelve metadatos. En v1, la exportación cifrada completa requiere un backup de TiDB directo. La exportación legible requiere `?plain=true` y acceso admin.
+
+## Migración desde D1 (si aplica)
+
+Si existían datos en Cloudflare D1:
+
+1. Crea un backup cifrado de D1:
+   ```bash
+   npx wrangler d1 export personal-memory-db --remote --output ./d1_backup.sql
+   ```
+2. No elimines la base de datos D1 original hasta confirmar la migración.
+3. Convierte la exportación SQL a JSON (`d1_export.json`) con una fila por tabla.
+4. Ejecuta el script de migración:
+   ```bash
+   DATABASE_URL=mysql://... node scripts/migrate_d1_to_tidb.js
+   ```
+4. Valida el número de registros en `memories`, `memory_versions` y `memory_relationships`.
+5. Verifica que los contenidos descifran correctamente con la misma `ENCRYPTION_KEY`.
 
 ## Exportación portátil
 
 Para migrar a SQLite/PostgreSQL/Supabase:
 
-1. Exporta D1 a SQL (`wrangler d1 export`).
-2. Aplica el esquema en el nuevo sistema usando `migrations/0001_initial.sql` adaptado.
+1. Exporta TiDB a SQL usando `mysqldump` o la API de exportación de TiDB Cloud.
+2. Aplica el esquema en el nuevo sistema usando `migrations/0001_initial.sql` adaptado al dialecto destino.
 3. Copia los ciphertexts y metadatos tal cual.
 4. Configura la misma `ENCRYPTION_KEY` y `KEY_VERSION` en el nuevo entorno.
-5. El servicio de cifrado descifrará contenidos al leer.
+5. Implementa la interfaz `IMemoryRepository` para el nuevo dialecto.
+6. El servicio de cifrado descifrará contenidos al leer.
 
 ## Recuperación de claves
 

@@ -1,4 +1,4 @@
-import { MemoryRepository } from '../db';
+import { IMemoryRepository } from '../repositories/types';
 import {
   CreateClientInput,
   CreateMemoryInput,
@@ -6,6 +6,7 @@ import {
   SearchMemoryInput,
   UpdateMemoryInput,
 } from '../types';
+import { EmbeddingService } from './embedding';
 
 export type MemoryChangeEvent = {
   action: 'created' | 'updated' | 'unchanged' | 'contradiction';
@@ -16,9 +17,10 @@ export type MemoryChangeEvent = {
 
 export class MemoryService {
   constructor(
-    private readonly repo: MemoryRepository,
+    private readonly repo: IMemoryRepository,
     private readonly actor: string,
     private readonly clientId: string | null,
+    private readonly embeddingService?: EmbeddingService,
   ) {}
 
   async create(input: CreateMemoryInput & { updateIfExists?: boolean }): Promise<MemoryChangeEvent> {
@@ -41,6 +43,7 @@ export class MemoryService {
     }
 
     const memory = await this.repo.createMemory(input);
+    await this.indexMemory(memory);
     await this.repo.logAudit('memory:create', this.actor, this.clientId, memory.id, {
       namespace: memory.namespace,
       category: memory.category,
@@ -113,6 +116,7 @@ export class MemoryService {
       { status: 'forgotten', updateReason: 'User requested forget' },
       this.actor,
     );
+    await this.repo.invalidateEmbeddings(id);
     await this.repo.logAudit('memory:delete', this.actor, this.clientId, id, {
       action: 'forget',
     });
@@ -171,12 +175,30 @@ export class MemoryService {
         : input;
 
     const updated = await this.repo.updateMemory(existing.id, updateInput);
+    await this.indexMemory(updated);
     await this.repo.logAudit('memory:update', this.actor, this.clientId, updated.id, {
       previousVersion: existing.version,
       newVersion: updated.version,
       reason: updateInput.updateReason,
     });
     return { action: 'updated', memory: updated, previous: existing };
+  }
+
+  private async indexMemory(memory: Memory): Promise<void> {
+    if (!this.embeddingService) return;
+    const indexed = await this.embeddingService.indexMemory(memory, this.repo);
+    if (!indexed) {
+      await this.repo.invalidateEmbeddings(memory.id);
+      return;
+    }
+    await this.repo.saveEmbedding({
+      memoryId: memory.id,
+      chunkKey: 'default',
+      embedding: indexed.embedding,
+      contentFingerprint: indexed.fingerprint,
+      model: this.embeddingService.model(),
+      dimensions: this.embeddingService.dimensions(),
+    });
   }
 
   private detectContradiction(previous: Memory, input: UpdateMemoryInput): boolean {

@@ -18,4 +18,10 @@ export default tseslint.config(
       '@typescript-eslint/strict-boolean-expressions': 'warn',
     },
   },
+  {
+    files: ['src/web.ts'],
+    rules: {
+      'no-useless-escape': 'off',
+    },
+  },
 );

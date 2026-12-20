@@ -3,13 +3,18 @@ import {
   ToolAnnotations,
   WebStandardStreamableHTTPServerTransport,
   AuthInfo,
+  requireBearerAuth,
+  getOAuthProtectedResourceMetadataUrl,
 } from '@modelcontextprotocol/server';
 import { Context } from 'hono';
 import { z } from 'zod';
+import * as jose from 'jose';
 import { AuthService } from './auth';
-import { MemoryRepository } from './db';
+import { createRepository } from './db';
+import { IMemoryRepository } from './repositories/types';
 import { MemoryService } from './services/memory';
 import { ContextService } from './services/context';
+import { EmbeddingService } from './services/embedding';
 import {
   AppEnv,
   AuthenticatedContext,
@@ -49,6 +54,48 @@ const SENSITIVITY_ORDER: Record<SensitivityLevel, number> = {
   critical: 3,
 };
 
+class PmosTokenVerifier {
+  constructor(private readonly env: AppEnv) {}
+
+  async verifyAccessToken(token: string): Promise<AuthInfo> {
+    const secret = new TextEncoder().encode(this.env.JWT_SECRET);
+    const { payload } = await jose.jwtVerify(token, secret, {
+      audience: 'personal-memory-os',
+    });
+
+    const userId = payload.sub;
+    const githubUserId = payload.github_id;
+    const scopes = payload.scopes;
+    const clientId = payload.client_id;
+    const maxSensitivity = payload.max_sensitivity;
+
+    if (
+      typeof userId !== 'string' ||
+      typeof githubUserId !== 'number' ||
+      !Array.isArray(scopes) ||
+      typeof maxSensitivity !== 'string' ||
+      githubUserId.toString() !== this.env.ALLOWED_GITHUB_USER_ID
+    ) {
+      throw new Error('Invalid token payload');
+    }
+
+    const url = new URL('/mcp', 'https://personal-memory-os.saltonube99.workers.dev');
+    return {
+      token,
+      clientId: typeof clientId === 'string' ? clientId : userId,
+      scopes: scopes as string[],
+      expiresAt: typeof payload.exp === 'number' ? payload.exp : undefined,
+      resource: url,
+      resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(url),
+      extra: {
+        userId,
+        githubUserId,
+        maxSensitivity,
+      },
+    };
+  }
+}
+
 async function requireAuth(
   ctx: Context<{ Bindings: AppEnv }>,
   authService: AuthService,
@@ -59,27 +106,40 @@ async function requireAuth(
     return ctx.text('Rate limit exceeded', 429 as const);
   }
 
-  const authHeader = ctx.req.header('Authorization');
-  if (!authHeader?.startsWith('Bearer ')) {
-    return ctx.text('Missing or invalid Authorization header', 401 as const);
-  }
+  const url = new URL(ctx.req.url);
+  const mcpUrl = new URL('/mcp', `${url.protocol}//${url.host}`);
+  const gate = requireBearerAuth({
+    verifier: new PmosTokenVerifier(ctx.env),
+    expectedResource: mcpUrl,
+    resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(mcpUrl),
+  });
 
-  const token = authHeader.slice(7);
-  const result = await authService.verifyToken(token);
-  if (!result.success) {
-    return ctx.text(result.error, result.status as 401 | 403);
-  }
-  return result.context;
+  const authInfo = await gate(ctx.req.raw);
+  if (authInfo instanceof Response) return authInfo;
+
+  return {
+    userId: (authInfo.extra?.userId as string) ?? authInfo.clientId,
+    githubUserId: (authInfo.extra?.githubUserId as number) ?? parseInt(ctx.env.ALLOWED_GITHUB_USER_ID, 10),
+    scopes: authInfo.scopes as ('memory:read' | 'memory:write' | 'memory:admin')[],
+    clientId: authInfo.clientId,
+    isAdmin: authInfo.scopes.includes('memory:admin'),
+    maxSensitivity: (authInfo.extra?.maxSensitivity as SensitivityLevel) ?? 'medium',
+  };
 }
 
-function createMcpServer(repo: MemoryRepository, authCtx: AuthenticatedContext): McpServer {
+function createMcpServer(
+  repo: IMemoryRepository,
+  authCtx: AuthenticatedContext,
+  env: AppEnv,
+): McpServer {
   const server = new McpServer({
     name: 'personal-memory-os',
     version: '0.1.0',
   });
   const actor = authCtx.userId;
-  const memoryService = new MemoryService(repo, actor, authCtx.clientId);
-  const contextService = new ContextService(repo, actor, authCtx.clientId);
+  const embeddingService = new EmbeddingService(env);
+  const memoryService = new MemoryService(repo, actor, authCtx.clientId, embeddingService);
+  const contextService = new ContextService(repo, actor, authCtx.clientId, embeddingService);
 
   function assertRead() {
     if (!authCtx.scopes.includes('memory:read') && !authCtx.isAdmin) {
@@ -422,13 +482,9 @@ export async function handleMcpRequest(
   const authResult = await requireAuth(ctx, authService);
   if (authResult instanceof Response) return authResult;
 
-  const repo = await MemoryRepository.create(
-    ctx.env.DB,
-    ctx.env.ENCRYPTION_KEY,
-    ctx.env.KEY_VERSION,
-  );
+  const repo = await createRepository(ctx.env);
 
-  const server = createMcpServer(repo, authResult);
+  const server = createMcpServer(repo, authResult, ctx.env);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

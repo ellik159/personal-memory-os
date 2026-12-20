@@ -130,6 +130,7 @@ const HTML = `<!DOCTYPE html>
           <div><label>Max sensibilidad</label>
             <select id="clientMaxSensitivity"><option value="low">low</option><option value="medium" selected>medium</option><option value="high">high</option><option value="critical">critical</option></select>
           </div>
+          <div><label>Redirect URIs (comma, para OAuth)</label><input id="clientRedirectUris" placeholder="https://chatgpt.com/auth/callback"></div>
         </div>
         <button onclick="createClient()" style="margin-top:0.75rem">Crear cliente</button>
       </div>
@@ -289,13 +290,96 @@ const HTML = `<!DOCTYPE html>
     async function loadClients() {
       const res = await api('/api/v1/clients');
       const data = await res.json();
-      document.getElementById('clientList').innerHTML = (data.clients || []).map(c => \`
-        <div class="memory-item">
-          <strong>\${c.name}</strong> — \${c.scopes.join(', ')} — max \${c.maxSensitivity}
-          \${c.revokedAt ? '<span class="tag">REVOKED</span>' : \`<button class="danger" onclick="revokeClient('\${c.id}')">Revocar</button>\`}
-          <div style="font-size:0.8rem;color:var(--muted)">\${c.id}</div>
-        </div>
-      \`).join('') || '<p>No hay clientes</p>';
+      const list = document.getElementById('clientList');
+      list.innerHTML = '';
+      if (!data.clients || data.clients.length === 0) {
+        list.innerHTML = '<p>No hay clientes</p>';
+        return;
+      }
+      const active = data.clients.filter((c) => !c.revokedAt);
+      const revoked = data.clients.filter((c) => c.revokedAt);
+
+      function renderClient(c, actions) {
+        const div = document.createElement('div');
+        div.className = 'memory-item';
+        div.innerHTML = '<strong>' + escapeHtml(c.name) + '</strong> — ' + c.scopes.join(', ') + ' — max ' + c.maxSensitivity + '<br><div style="font-size:0.8rem;color:var(--muted)">' + c.id + '</div>';
+        if (actions) {
+          const tokenBtn = document.createElement('button');
+          tokenBtn.textContent = 'Token';
+          tokenBtn.onclick = () => generateClientToken(c.id);
+          div.appendChild(tokenBtn);
+          const revokeBtn = document.createElement('button');
+          revokeBtn.className = 'danger';
+          revokeBtn.textContent = 'Revocar';
+          revokeBtn.onclick = () => revokeClient(c.id);
+          div.appendChild(revokeBtn);
+
+          const oauthDiv = document.createElement('div');
+          oauthDiv.style.marginTop = '0.5rem';
+          oauthDiv.innerHTML = '<label style="font-size:0.75rem;color:var(--muted)">Redirect URIs (OAuth)</label>' +
+            '<input id="redirect-' + c.id + '" value="' + escapeHtml((c.redirectUris || []).join(', ')) + '" placeholder="https://chatgpt.com/auth/callback">';
+          const saveBtn = document.createElement('button');
+          saveBtn.textContent = 'Guardar URIs';
+          saveBtn.onclick = () => updateClientOAuth(c.id);
+          oauthDiv.appendChild(saveBtn);
+          const secretBtn = document.createElement('button');
+          secretBtn.textContent = 'Generar secret';
+          secretBtn.onclick = () => generateClientSecret(c.id);
+          oauthDiv.appendChild(secretBtn);
+          div.appendChild(oauthDiv);
+
+          const pre = document.createElement('pre');
+          pre.id = 'token-' + c.id;
+          pre.style.display = 'none';
+          pre.style.wordBreak = 'break-all';
+          pre.style.fontSize = '0.75rem';
+          pre.style.background = '#0f172a';
+          pre.style.color = '#e2e8f0';
+          pre.style.padding = '0.5rem';
+          pre.style.borderRadius = '0.375rem';
+          pre.style.marginTop = '0.5rem';
+          div.appendChild(pre);
+        } else {
+          const span = document.createElement('span');
+          span.className = 'tag';
+          span.textContent = 'REVOKED';
+          div.appendChild(span);
+        }
+        return div;
+      }
+
+      for (const c of active) {
+        list.appendChild(renderClient(c, true));
+      }
+      if (revoked.length > 0) {
+        const sep = document.createElement('h3');
+        sep.textContent = 'Revocados';
+        sep.style.marginTop = '1.5rem';
+        sep.style.color = 'var(--muted)';
+        list.appendChild(sep);
+        for (const c of revoked) {
+          list.appendChild(renderClient(c, false));
+        }
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    async function generateClientToken(id) {
+      const res = await api('/api/v1/clients/' + id + '/token', { method: 'POST' });
+      const data = await res.json();
+      const el = document.getElementById('token-' + id);
+      if (data.token) {
+        el.textContent = data.token;
+        el.style.display = 'block';
+      } else {
+        el.textContent = 'Error: ' + (data.error || 'desconocido');
+        el.style.display = 'block';
+      }
     }
 
     async function createClient() {
@@ -304,9 +388,29 @@ const HTML = `<!DOCTYPE html>
         description: document.getElementById('clientDescription').value,
         scopes: document.getElementById('clientScopes').value.split(',').map(s => s.trim()).filter(Boolean),
         maxSensitivity: document.getElementById('clientMaxSensitivity').value,
+        redirectUris: document.getElementById('clientRedirectUris').value.split(',').map(s => s.trim()).filter(Boolean),
       };
       await api('/api/v1/clients', { method: 'POST', body: JSON.stringify(body) });
       loadClients();
+    }
+
+    async function updateClientOAuth(id) {
+      const uris = document.getElementById('redirect-' + id).value.split(',').map(s => s.trim()).filter(Boolean);
+      const res = await api('/api/v1/clients/' + id + '/oauth', { method: 'PATCH', body: JSON.stringify({ redirectUris: uris }) });
+      if (!res.ok) { alert('Error guardando URIs'); return; }
+      loadClients();
+    }
+
+    async function generateClientSecret(id) {
+      const res = await api('/api/v1/clients/' + id + '/secret', { method: 'POST' });
+      const data = await res.json();
+      const el = document.getElementById('token-' + id);
+      if (data.clientSecret) {
+        el.textContent = 'Client ID: ' + data.clientId + '\\nClient Secret: ' + data.clientSecret;
+      } else {
+        el.textContent = 'Error: ' + (data.error || 'desconocido');
+      }
+      el.style.display = 'block';
     }
 
     async function revokeClient(id) {

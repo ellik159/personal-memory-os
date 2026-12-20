@@ -11,7 +11,8 @@ Una única fuente de información personal, persistente, portable y de propiedad
 - Sin VPS, servidores permanentes ni Docker en producción.
 - Funcionamiento aunque el ordenador del usuario esté apagado.
 - TypeScript estricto, Zod, Vitest.
-- Cloudflare Workers Free + D1 + KV.
+- Cloudflare Workers Free + KV.
+- TiDB Cloud Starter como base de datos principal (MySQL-compatible, capa gratuita).
 - Compatible MCP remoto Streamable HTTP.
 - No dependencia de proveedor LLM concreto.
 
@@ -31,7 +32,7 @@ Una única fuente de información personal, persistente, portable y de propiedad
 ## Requisitos no funcionales
 
 - Latencia < 500 ms para operaciones típicas.
-- Persistencia en D1 con cifrado de contenidos.
+- Persistencia en TiDB Cloud con cifrado de aplicación de contenidos.
 - Logs estructurados sin datos sensibles.
 - Tests unitarios e integración ≥ 80 % cobertura lógica.
 - Documentación de seguridad, backups, API e integración MCP.

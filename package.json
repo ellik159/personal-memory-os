@@ -12,13 +12,14 @@
     "test:watch": "vitest",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "db:migrate": "wrangler d1 migrations apply personal-memory-db",
-    "db:migrate:local": "wrangler d1 migrations apply personal-memory-db --local"
+    "db:migrate": "node scripts/migrate.js",
+    "db:migrate:local": "node scripts/migrate.js"
   },
   "dependencies": {
     "@hono/zod-validator": "^0.9.1",
     "@modelcontextprotocol/hono": "^2.0.2",
     "@modelcontextprotocol/server": "^2.6.0",
+    "@tidbcloud/serverless": "^0.3.0",
     "hono": "^4.6.14",
     "jose": "^5.9.0",
     "zod": "^4.2.0"

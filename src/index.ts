@@ -1,13 +1,18 @@
 import { Hono } from 'hono';
+import { oauthMetadataResponse } from '@modelcontextprotocol/server';
 import { createApiApp } from './api';
 import { AuthService, createAuthRouter } from './auth';
+import { createRepository } from './db';
 import { handleMcpRequest } from './mcp';
+import { createOAuthRouter, OAuthService } from './oauth';
+import { EmbeddingJobService } from './services/embeddingJobs';
 import { createWebApp } from './web';
 import { AppEnv } from './types';
 
 function buildApp(env: AppEnv): Hono<{ Bindings: AppEnv }> {
   const app = new Hono<{ Bindings: AppEnv }>();
   const authService = new AuthService(env);
+  const oauthService = new OAuthService(env, authService);
 
   // MCP endpoint: per-request stateless server
   app.all('/mcp', async (c) => {
@@ -19,7 +24,10 @@ function buildApp(env: AppEnv): Hono<{ Bindings: AppEnv }> {
     return handleMcpRequest(c, parsedBody);
   });
 
-  // OAuth routes
+  // OAuth routes (authorization server)
+  app.route('/oauth', createOAuthRouter(oauthService, authService));
+
+  // OAuth routes (legacy web login)
   app.route('/auth', createAuthRouter(authService));
 
   // API REST
@@ -36,6 +44,54 @@ function buildApp(env: AppEnv): Hono<{ Bindings: AppEnv }> {
 
 export default {
   async fetch(request: Request, env: AppEnv, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(request.url);
+    const baseUrl = `${url.protocol}//${url.host}`;
+    const mcpUrl = new URL('/mcp', baseUrl);
+
+    const oauthMetadata = {
+      issuer: baseUrl,
+      authorization_endpoint: `${baseUrl}/oauth/authorize`,
+      token_endpoint: `${baseUrl}/oauth/token`,
+      scopes_supported: ['mcp', 'memory:read', 'memory:write'],
+      response_types_supported: ['code'],
+      grant_types_supported: ['authorization_code'],
+      token_endpoint_auth_methods_supported: ['client_secret_post', 'client_secret_basic'],
+      code_challenge_methods_supported: ['S256'],
+    };
+
+    // OAuth discovery documents for remote MCP (RFC 9728 / RFC 8414)
+    const metadataResponse = oauthMetadataResponse(request, {
+      resourceServerUrl: mcpUrl,
+      oauthMetadata,
+      scopesSupported: ['mcp', 'memory:read', 'memory:write'],
+      resourceName: 'Personal Memory OS',
+    });
+    if (metadataResponse) {
+      return metadataResponse;
+    }
+
+    // Some MCP clients request the protected resource metadata without the server path.
+    if (url.pathname === '/.well-known/oauth-protected-resource' && request.method === 'GET') {
+      return new Response(
+        JSON.stringify({
+          resource: mcpUrl.href,
+          authorization_servers: [baseUrl],
+          scopes_supported: ['mcp', 'memory:read', 'memory:write'],
+          resource_name: 'Personal Memory OS',
+        }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
+        },
+      );
+    }
+
     return buildApp(env).fetch(request, env, ctx);
+  },
+
+  async scheduled(_event: ScheduledEvent, env: AppEnv, ctx: ExecutionContext): Promise<void> {
+    const repo = await createRepository(env);
+    const service = new EmbeddingJobService(repo, env);
+    ctx.waitUntil(service.processPendingJobs(10));
   },
 };

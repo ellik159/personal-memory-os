@@ -2,7 +2,7 @@
 
 ## Modelo de amenazas
 
-Personal Memory OS almacena información personal del propietario en Cloudflare D1. La principal amenaza es el acceso no autorizado a los contenidos por parte de terceros, incluidos Cloudflare y posibles atacantes que obtengan acceso a la base de datos.
+Personal Memory OS almacena información personal del propietario en **TiDB Cloud Starter**. La principal amenaza es el acceso no autorizado a los contenidos por parte de terceros, incluidos operadores de la nube y posibles atacantes que obtengan acceso a la base de datos. Por ello, los datos personales se cifran en la aplicación (Cloudflare Worker) antes de enviarse a TiDB.
 
 ## Cifrado de aplicación
 
@@ -29,6 +29,14 @@ Metadatos necesarios para búsquedas y autorización:
 
 El título de memorias `low` y `medium` también permanece en texto plano para facilitar la navegación.
 
+## Base de datos
+
+- TiDB Cloud Starter recibe únicamente ciphertext y metadatos de baja sensibilidad.
+- La conexión entre Cloudflare Workers y TiDB usa TLS (protocolo `mysql://` sobre el endpoint público seguro del driver serverless).
+- `DATABASE_URL` se guarda como Workers Secret y nunca en el repositorio.
+- Se recomienda crear un usuario TiDB exclusivo para la aplicación con permisos mínimos.
+- Las credenciales de administración de TiDB Cloud no se usan en la aplicación.
+
 ## Autenticación
 
 - OAuth 2.0 con GitHub.
@@ -49,7 +57,16 @@ El título de memorias `low` y `medium` también permanece en texto plano para f
 
 ## No es zero-knowledge
 
-Este sistema cifra datos en reposo en D1, pero la aplicación puede descifrarlos para enviarlos a agentes autorizados. No se presenta como zero-knowledge ni E2EE.
+Este sistema cifra datos en reposo en TiDB Cloud, pero la aplicación puede descifrarlos para enviarlos a agentes autorizados. No se presenta como zero-knowledge ni E2EE.
+
+## Embeddings y búsqueda semántica
+
+- Los embeddings se generan únicamente para memorias con `sensitivityLevel: low`.
+- Contenido `medium`, `high` o `critical` nunca se envía a Workers AI.
+- Las consultas solo se convierten a embeddings si la búsqueda semántica está habilitada.
+- Los embeddings se almacenan en TiDB sin cifrar; se consideran datos derivados sensibles.
+- La búsqueda semántica está desactivada por defecto (`EMBEDDINGS_ENABLED=false`).
+- Existe un presupuesto diario configurable (`EMBEDDINGS_DAILY_BUDGET`) para limitar consumo de neurons.
 
 ## Datos prohibidos
 

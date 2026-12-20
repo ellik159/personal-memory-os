@@ -60,6 +60,7 @@ export type UpdateMemoryInput = z.infer<typeof UpdateMemoryInputSchema>;
 export const SearchMemoryInputSchema = z.object({
   namespace: z.string().max(128).optional(),
   category: z.string().max(128).optional(),
+  categories: z.array(z.string().max(128)).max(50).optional(),
   subcategory: z.string().max(128).optional(),
   logicalKey: z.string().max(512).optional(),
   tags: z.array(z.string().max(64)).optional(),
@@ -91,6 +92,7 @@ export const ClientSchema = z.object({
   scopes: z.array(ClientScope),
   maxSensitivity: SensitivityLevel.default('medium'),
   allowedNamespaces: z.array(z.string().max(128)).optional(),
+  redirectUris: z.array(z.string().url().max(512)).optional(),
   revokedAt: z.string().datetime().nullable().default(null),
   createdAt: z.string().datetime(),
 });
@@ -102,6 +104,17 @@ export const CreateClientInputSchema = ClientSchema.omit({
   createdAt: true,
 });
 export type CreateClientInput = z.infer<typeof CreateClientInputSchema>;
+
+export const UpdateClientOAuthInputSchema = z.object({
+  redirectUris: z.array(z.string().url().max(512)).optional(),
+});
+export type UpdateClientOAuthInput = z.infer<typeof UpdateClientOAuthInputSchema>;
+
+export const OAuthClientCredentialsSchema = z.object({
+  clientId: z.string().uuid(),
+  clientSecret: z.string().min(32).max(128),
+});
+export type OAuthClientCredentials = z.infer<typeof OAuthClientCredentialsSchema>;
 
 export const AuditAction = literalUnion([
   'memory:create',
@@ -131,8 +144,9 @@ export const AuditLogSchema = z.object({
 export type AuditLog = z.infer<typeof AuditLogSchema>;
 
 export type AppEnv = {
-  DB: D1Database;
+  DATABASE_URL: string;
   AUTH_KV: KVNamespace;
+  AI?: Ai;
   ENCRYPTION_KEY: string;
   SEARCH_HMAC_KEY: string;
   JWT_SECRET: string;
@@ -141,6 +155,10 @@ export type AppEnv = {
   ALLOWED_GITHUB_USER_ID: string;
   KEY_VERSION: string;
   NODE_ENV: string;
+  EMBEDDINGS_ENABLED?: string;
+  EMBEDDINGS_MODEL?: string;
+  EMBEDDINGS_DIMENSIONS?: string;
+  EMBEDDINGS_DAILY_BUDGET?: string;
 };
 
 export type AuthenticatedContext = {
@@ -156,6 +174,11 @@ export type CipherEnvelope = {
   ciphertext: string;
   nonce: string;
   aad: string;
+  keyVersion: string;
+};
+
+export type CipherKit = {
+  key: CryptoKey;
   keyVersion: string;
 };
 

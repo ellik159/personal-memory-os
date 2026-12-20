@@ -24,13 +24,17 @@ export type AuthResult =
 export class AuthService {
   constructor(private readonly env: AuthEnv) {}
 
-  async createLoginUrl(redirectPath = '/web'): Promise<{ url: string; state: string }> {
+  async createLoginUrl(
+    baseUrl: string,
+    redirectPath = '/web',
+    oauthRequestId?: string,
+  ): Promise<{ url: string; state: string }> {
     const state = this.generateSecret(32);
-    const { clientId, redirectUri } = this.githubConfig();
+    const { clientId, redirectUri } = this.githubConfig(baseUrl);
 
     await this.env.AUTH_KV.put(
       `oauth:state:${state}`,
-      JSON.stringify({ redirectPath }),
+      JSON.stringify({ redirectPath, oauthRequestId }),
       { expirationTtl: OAUTH_STATE_TTL_SECONDS },
     );
 
@@ -44,15 +48,19 @@ export class AuthService {
   }
 
   async handleCallback(
+    baseUrl: string,
     code: string,
     state: string,
-  ): Promise<{ token: string; redirectPath: string } | null> {
+  ): Promise<{ token: string; redirectPath: string; oauthRequestId?: string } | null> {
     const stored = await this.env.AUTH_KV.get(`oauth:state:${state}`);
     if (!stored) return null;
     await this.env.AUTH_KV.delete(`oauth:state:${state}`);
 
-    const { redirectPath } = JSON.parse(stored) as { redirectPath: string };
-    const { clientId, clientSecret, redirectUri } = this.githubConfig();
+    const { redirectPath, oauthRequestId } = JSON.parse(stored) as {
+      redirectPath: string;
+      oauthRequestId?: string;
+    };
+    const { clientId, clientSecret, redirectUri } = this.githubConfig(baseUrl);
 
     const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
       method: 'POST',
@@ -91,7 +99,11 @@ export class AuthService {
       maxSensitivity: 'critical',
     });
 
-    return { token, redirectPath };
+    return { token, redirectPath, oauthRequestId };
+  }
+
+  async issueAccessToken(context: AuthenticatedContext): Promise<string> {
+    return this.issueToken(context);
   }
 
   async verifyToken(token: string): Promise<AuthResult> {
@@ -178,11 +190,11 @@ export class AuthService {
     return SENSITIVITY_ORDER[level] <= SENSITIVITY_ORDER[ctx.maxSensitivity];
   }
 
-  private githubConfig() {
+  private githubConfig(baseUrl: string) {
     return {
       clientId: this.env.GITHUB_CLIENT_ID,
       clientSecret: this.env.GITHUB_CLIENT_SECRET,
-      redirectUri: `${this.env.NODE_ENV === 'production' ? 'https://' : 'http://localhost:8787'}/auth/github/callback`,
+      redirectUri: `${baseUrl}/auth/github/callback`,
     };
   }
 
@@ -193,9 +205,12 @@ export class AuthService {
 
   private async issueToken(ctx: Omit<AuthenticatedContext, 'isAdmin'> & { isAdmin: boolean }): Promise<string> {
     const secret = new TextEncoder().encode(this.env.JWT_SECRET);
+    const scopes: string[] = (ctx.scopes as string[]).includes('mcp')
+      ? ctx.scopes.map((s) => s)
+      : [...ctx.scopes, 'mcp'];
     return new jose.SignJWT({
       github_id: ctx.githubUserId,
-      scopes: ctx.scopes,
+      scopes,
       client_id: ctx.clientId,
       max_sensitivity: ctx.maxSensitivity,
     })
@@ -209,8 +224,8 @@ export class AuthService {
   }
 
   private async repository() {
-    const { MemoryRepository } = await import('./db');
-    return MemoryRepository.create(this.env.DB, this.env.ENCRYPTION_KEY, this.env.KEY_VERSION);
+    const { createRepository } = await import('./db');
+    return createRepository(this.env);
   }
 }
 
@@ -219,8 +234,11 @@ export function createAuthRouter(auth: AuthService): Hono<{ Bindings: AuthEnv }>
 
   router.get('/github/login', async (c) => {
     const redirectPath = c.req.query('redirect') ?? '/web';
-    const { url } = await auth.createLoginUrl(redirectPath);
-    return c.redirect(url);
+    const oauthRequestId = c.req.query('oauth_request') ?? undefined;
+    const url = new URL(c.req.url);
+    const baseUrl = `${url.protocol}//${url.host}`;
+    const { url: redirectUrl } = await auth.createLoginUrl(baseUrl, redirectPath, oauthRequestId);
+    return c.redirect(redirectUrl);
   });
 
   router.get('/github/callback', async (c) => {
@@ -228,8 +246,14 @@ export function createAuthRouter(auth: AuthService): Hono<{ Bindings: AuthEnv }>
     const state = c.req.query('state');
     if (!code || !state) return c.text('Missing OAuth parameters', 400);
 
-    const result = await auth.handleCallback(code, state);
+    const url = new URL(c.req.url);
+    const baseUrl = `${url.protocol}//${url.host}`;
+    const result = await auth.handleCallback(baseUrl, code, state);
     if (!result) return c.text('Authentication failed', 401);
+
+    if (result.oauthRequestId) {
+      return c.redirect(`/oauth/continue?req=${encodeURIComponent(result.oauthRequestId)}`);
+    }
 
     setCookie(c, 'pmos_session', result.token, {
       httpOnly: true,

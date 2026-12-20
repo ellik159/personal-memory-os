@@ -1,0 +1,11 @@
+# Variables locales para wrangler dev.
+# Copia este archivo a .dev.vars y rellena los valores reales.
+# NUNCA subas .dev.vars al repositorio.
+
+DATABASE_URL=mysql://usuario:password@host.gateway.cloudtifregion.com:4000/personal_memory_os
+ENCRYPTION_KEY=genera_una_clave_base64url_de_32_bytes
+SEARCH_HMAC_KEY=genera_otra_clave_base64url_de_32_bytes
+JWT_SECRET=genera_una_clave_secreta_para_jwt
+GITHUB_CLIENT_ID=tu_github_client_id
+GITHUB_CLIENT_SECRET=tu_github_client_secret
+ALLOWED_GITHUB_USER_ID=tu_github_user_id_numerico

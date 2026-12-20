@@ -24,7 +24,7 @@
 │                         │                                   │
 │       ┌─────────────────┼─────────────────┐                 │
 │       ▼                 ▼                 ▼                 │
-│   Cloudflare D1   Cloudflare KV      Workers Secrets       │
+│   TiDB Cloud      Cloudflare KV      Workers Secrets       │
 │   (datos cifrados) (OAuth sessions)  (claves AES)          │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -35,12 +35,12 @@
 2. **API REST** (`src/api.ts`): Hono router versionado, controladores delegan en servicios.
 3. **Servicio de memoria** (`src/services/memory.ts`): reglas de negocio, versionado, deduplicación, contradicciones.
 4. **Servicio de contexto** (`src/services/context.ts`): búsqueda por metadatos + descifrado acotado.
-5. **Repositorio D1** (`src/db.ts`): SQL parametrizado, esquema en migraciones.
+5. **Repositorio TiDB Cloud** (`src/repositories/tidb.ts`): SQL parametrizado MySQL-compatible, esquema en migraciones. `src/db.ts` actúa como factory desacoplada.
 6. **Servicio de cifrado** (`src/crypto.ts`): Web Crypto API, nonces, AAD, key version.
 7. **Auth** (`src/auth.ts`): OAuth GitHub, JWT propios, scopes, permisos por cliente.
 8. **Panel web** (`src/web.ts`): HTML/JS ligero servido desde el Worker.
 
-## Esquema de datos (D1)
+## Esquema de datos (TiDB Cloud MySQL-compatible)
 
 - `memories`: metadatos + ciphertext del contenido.
 - `memory_versions`: historial cifrado de cada memoria.
@@ -70,7 +70,7 @@
 
 ## Búsqueda
 
-- Búsqueda exacta por key, namespace, categoría, subcategoría, tags (índices D1).
+- Búsqueda exacta por key, namespace, categoría, subcategoría, tags (índices TiDB).
 - Para búsquedas sensibles: índices ciegos HMAC con clave derivada (`SEARCH_HMAC_KEY`).
 - `get_context` descifra solo candidatos acotados y respeta presupuesto de tokens.
 - Sin índices FTS con texto personal descifrado. Sin embeddings en v1.
