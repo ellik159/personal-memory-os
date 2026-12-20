@@ -82,12 +82,15 @@ node scripts/setup.js
 The script will:
 
 1. Create a Cloudflare KV namespace.
-2. Generate cryptographic secrets.
-3. Ask for your TiDB Cloud connection URL.
-4. Ask for your GitHub OAuth App credentials and allowed GitHub user ID.
-5. Upload all secrets to Wrangler.
-6. Deploy the Worker.
-7. Apply database migrations.
+2. Generate cryptographic secrets (`ENCRYPTION_KEY`, `SEARCH_HMAC_KEY`, `JWT_SECRET`).
+3. Show the secrets on screen and save a backup to `.secrets.backup.json`.
+4. Ask for your TiDB Cloud connection URL.
+5. Ask for your GitHub OAuth App credentials and allowed GitHub user ID.
+6. Upload all secrets to Wrangler.
+7. Deploy the Worker.
+8. Apply database migrations.
+
+**Critical:** if you lose `ENCRYPTION_KEY`, your encrypted memories are permanently irrecoverable. Store the secrets from `.secrets.backup.json` in a password manager and keep an offline copy.
 
 You still need to manually create:
 

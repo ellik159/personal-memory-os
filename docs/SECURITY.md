@@ -60,6 +60,9 @@ Titles of `low` and `medium` memories also remain in plain text to facilitate na
 
 - Never include secrets in the repository.
 - Use `wrangler secret put` or GitHub Secrets for CI/CD.
+- `scripts/setup.js` generates `ENCRYPTION_KEY`, `SEARCH_HMAC_KEY`, and `JWT_SECRET` and writes a backup to `.secrets.backup.json`.
+- **If you lose `ENCRYPTION_KEY`, all encrypted memories are permanently irrecoverable.** Store it in a password manager and in at least one offline backup (for example, paper in a safe).
+- Do not store `ENCRYPTION_KEY` together with database backups.
 - Rotate `JWT_SECRET` and `ENCRYPTION_KEY` periodically.
 
 ## Not zero-knowledge

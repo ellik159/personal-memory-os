@@ -3,6 +3,7 @@ node_modules/
 dist/
 .dev.vars
 wrangler.toml
+.secrets.*
 *.log
 .env
 .env.local
