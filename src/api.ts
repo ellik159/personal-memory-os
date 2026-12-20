@@ -291,6 +291,18 @@ function createApiRouter(): Hono<{ Bindings: AppEnv; Variables: ApiVariables }> 
     return c.json({ logs });
   });
 
+  api.post('/audit/purge', async (c) => {
+    const auth = c.get('auth');
+    if (!auth.isAdmin) return c.json({ error: 'Forbidden' }, 403 as const);
+
+    const retentionDays = parseInt(c.env.AUDIT_RETENTION_DAYS ?? '120', 10);
+    const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000).toISOString();
+    const repo = await createRepository(c.env);
+    const deleted = await repo.purgeAuditLogs(cutoff);
+    await repo.logAudit('audit:purge', auth.userId, auth.clientId, null, { retentionDays, cutoff, deleted });
+    return c.json({ deleted, retentionDays, cutoff });
+  });
+
   // Export / Import
   api.post('/export', async (c) => {
     const auth = c.get('auth');

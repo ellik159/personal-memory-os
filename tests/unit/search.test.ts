@@ -106,6 +106,9 @@ class FakeRepository implements IMemoryRepository {
   listAuditLogs(): Promise<[]> {
     return Promise.resolve([]);
   }
+  purgeAuditLogs(): Promise<number> {
+    return Promise.resolve(0);
+  }
   saveEmbedding(): Promise<void> {
     return Promise.resolve();
   }

@@ -140,7 +140,12 @@ const HTML = `<!DOCTYPE html>
     <section id="audit" class="hidden">
       <div class="card">
         <h2>Audit</h2>
-        <button onclick="loadAudit()">Reload</button>
+        <p>Audit logs are automatically purged after the configured retention period.</p>
+        <div class="row">
+          <button onclick="loadAudit()">Reload</button>
+          <button class="danger" onclick="purgeAudit()">Purge old logs</button>
+        </div>
+        <p id="auditPurgeResult" class="error"></p>
         <pre id="auditList"></pre>
       </div>
     </section>
@@ -408,7 +413,7 @@ const HTML = `<!DOCTYPE html>
       const data = await res.json();
       const el = document.getElementById('token-' + id);
       if (data.clientSecret) {
-        el.textContent = 'Client ID: ' + data.clientId + '\\nClient Secret: ' + data.clientSecret;
+        el.textContent = 'Client ID: ' + data.clientId + '\nClient Secret: ' + data.clientSecret;
       } else {
         el.textContent = 'Error: ' + (data.error || 'unknown');
       }
@@ -425,6 +430,21 @@ const HTML = `<!DOCTYPE html>
       const res = await api('/api/v1/audit');
       const data = await res.json();
       document.getElementById('auditList').textContent = JSON.stringify(data.logs, null, 2);
+    }
+
+    async function purgeAudit() {
+      if (!confirm('Permanently delete audit logs older than the retention period?')) return;
+      const res = await api('/api/v1/audit/purge', { method: 'POST' });
+      const data = await res.json();
+      const el = document.getElementById('auditPurgeResult');
+      if (res.ok) {
+        el.textContent = 'Purged ' + data.deleted + ' logs older than ' + data.retentionDays + ' days.';
+        el.classList.remove('error');
+      } else {
+        el.textContent = data.error || 'Error purging logs';
+        el.classList.add('error');
+      }
+      loadAudit();
     }
 
     checkAuth();

@@ -89,8 +89,20 @@ export default {
     return buildApp(env).fetch(request, env, ctx);
   },
 
-  async scheduled(_event: ScheduledEvent, env: AppEnv, ctx: ExecutionContext): Promise<void> {
+  async scheduled(event: ScheduledEvent, env: AppEnv, ctx: ExecutionContext): Promise<void> {
     const repo = await createRepository(env);
+
+    if (event.cron === '0 3 * * *') {
+      const retentionDays = parseInt(env.AUDIT_RETENTION_DAYS ?? '120', 10);
+      const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000).toISOString();
+      ctx.waitUntil(
+        repo.purgeAuditLogs(cutoff).then((deleted) => {
+          console.log(`Purged ${deleted} audit logs older than ${cutoff}`);
+        }),
+      );
+      return;
+    }
+
     const service = new EmbeddingJobService(repo, env);
     ctx.waitUntil(service.processPendingJobs(10));
   },

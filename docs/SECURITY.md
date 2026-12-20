@@ -49,6 +49,13 @@ Titles of `low` and `medium` memories also remain in plain text to facilitate na
 - Sensitivity-level restrictions.
 - IP-based rate limiting using KV.
 
+## Audit log retention
+
+- Audit logs are kept for a configurable number of days (`AUDIT_RETENTION_DAYS`, default 120 days ≈ 4 months).
+- Logs older than the retention period are deleted automatically by a daily Cron trigger.
+- An admin can also trigger manual purge from the web panel or via `POST /api/v1/audit/purge`.
+- Purge events are themselves logged.
+
 ## Secret management
 
 - Never include secrets in the repository.

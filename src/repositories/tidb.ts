@@ -407,6 +407,13 @@ export class TiDBMemoryRepository implements IMemoryRepository {
     return rows;
   }
 
+  async purgeAuditLogs(cutoffDate: string): Promise<number> {
+    const result = (await this.conn.execute('DELETE FROM audit_logs WHERE created_at < ?', [cutoffDate])) as {
+      affectedRows?: number | string;
+    };
+    return Number(result.affectedRows ?? 0);
+  }
+
   async saveEmbedding(input: {
     memoryId: string;
     chunkKey: string;

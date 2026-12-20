@@ -43,6 +43,7 @@ export interface IMemoryRepository {
     details: Record<string, unknown> | null,
   ): Promise<void>;
   listAuditLogs(limit: number, offset: number): Promise<AuditLog[]>;
+  purgeAuditLogs(cutoffDate: string): Promise<number>;
 
   // Embeddings (optional, disabled by default)
   saveEmbedding(input: {

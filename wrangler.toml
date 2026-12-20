@@ -24,6 +24,8 @@ EMBEDDINGS_ENABLED = "true"
 EMBEDDINGS_MODEL = "@cf/baai/bge-m3"
 EMBEDDINGS_DIMENSIONS = "1024"
 EMBEDDINGS_DAILY_BUDGET = "5000"
+# Audit log retention. Logs older than this number of days are purged automatically by the daily cron.
+AUDIT_RETENTION_DAYS = "120"
 
 # Secrets (do not include here; use wrangler secret put):
 # DATABASE_URL          - TiDB Cloud connection URL (mysql://user:password@host/database)
@@ -41,5 +43,5 @@ enabled = true
 tag = "v1"
 new_classes = []
 
-[[triggers]]
-crons = ["*/10 * * * *"]
+[triggers]
+crons = ["*/10 * * * *", "0 3 * * *"]

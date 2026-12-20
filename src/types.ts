@@ -129,6 +129,7 @@ export const AuditAction = literalUnion([
   'auth:logout',
   'export',
   'import',
+  'audit:purge',
 ]);
 export type AuditAction = z.infer<typeof AuditAction>;
 
@@ -159,6 +160,7 @@ export type AppEnv = {
   EMBEDDINGS_MODEL?: string;
   EMBEDDINGS_DIMENSIONS?: string;
   EMBEDDINGS_DAILY_BUDGET?: string;
+  AUDIT_RETENTION_DAYS?: string;
 };
 
 export type AuthenticatedContext = {
