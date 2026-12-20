@@ -331,15 +331,25 @@ const HTML = `<!DOCTYPE html>
 
     async function saveMemory() {
       const id = document.getElementById('editId').value;
-      let content = document.getElementById('editContent').value;
-      try { content = JSON.parse(content); } catch {}
+      const title = document.getElementById('editTitle').value.trim();
+      const namespace = document.getElementById('editNamespace').value.trim();
+      const category = document.getElementById('editCategory').value.trim();
+      const subcategory = document.getElementById('editSubcategory').value.trim();
+      const logicalKey = document.getElementById('editLogicalKey').value.trim();
+      const contentRaw = document.getElementById('editContent').value;
+      if (!namespace || !category || !subcategory || !logicalKey || !title || !contentRaw) {
+        document.getElementById('editorError').textContent = 'Please fill all required fields';
+        return;
+      }
+      let content = contentRaw;
+      try { content = JSON.parse(contentRaw); } catch {}
       const body = {
-        namespace: document.getElementById('editNamespace').value,
-        category: document.getElementById('editCategory').value,
-        subcategory: document.getElementById('editSubcategory').value,
-        logicalKey: document.getElementById('editLogicalKey').value,
-        title: document.getElementById('editTitle').value,
-        source: document.getElementById('editSource').value,
+        namespace,
+        category,
+        subcategory,
+        logicalKey,
+        title,
+        source: document.getElementById('editSource').value.trim(),
         sensitivityLevel: document.getElementById('editSensitivity').value,
         confidenceLevel: parseFloat(document.getElementById('editConfidence').value),
         tags: document.getElementById('editTags').value.split(',').map(t => t.trim()).filter(Boolean),
@@ -347,105 +357,141 @@ const HTML = `<!DOCTYPE html>
       };
       const url = id ? '/api/v1/memories/' + id : '/api/v1/memories';
       const method = id ? 'PATCH' : 'POST';
-      const res = await api(url, { method, body: JSON.stringify(body) });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        document.getElementById('editorError').textContent = err.error || 'Error saving';
-        return;
+      try {
+        const res = await api(url, { method, body: JSON.stringify(body) });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          document.getElementById('editorError').textContent = err.error || 'Error saving';
+          return;
+        }
+        document.getElementById('editorError').textContent = '';
+        showSection('memories');
+        loadMemories();
+      } catch (e) {
+        console.error('saveMemory failed', e);
+        document.getElementById('editorError').textContent = 'Network error saving memory';
       }
-      document.getElementById('editorError').textContent = '';
-      showSection('memories');
-      loadMemories();
     }
 
     async function deleteMemory() {
       const id = document.getElementById('editId').value;
       if (!id || !confirm('Mark as forgotten?')) return;
-      await api('/api/v1/memories/' + id, { method: 'DELETE' });
-      showSection('memories');
-      loadMemories();
+      try {
+        const res = await api('/api/v1/memories/' + id, { method: 'DELETE' });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          alert('Error deleting memory: ' + (err.error || res.status));
+          return;
+        }
+        showSection('memories');
+        loadMemories();
+      } catch (e) {
+        console.error('deleteMemory failed', e);
+        alert('Network error deleting memory');
+      }
     }
 
     async function loadVersions() {
       if (!currentMemory) return;
-      const res = await api('/api/v1/memories/' + currentMemory.id + '/versions');
-      const data = await res.json();
-      document.getElementById('versionList').innerHTML = '<h3>Version history</h3><pre>' + JSON.stringify(data.versions, null, 2) + '</pre>';
+      const container = document.getElementById('versionList');
+      try {
+        const res = await api('/api/v1/memories/' + currentMemory.id + '/versions');
+        const data = await res.json();
+        container.innerHTML = '';
+        const heading = document.createElement('h3');
+        heading.textContent = 'Version history';
+        container.appendChild(heading);
+        const pre = document.createElement('pre');
+        pre.textContent = JSON.stringify(data.versions, null, 2);
+        container.appendChild(pre);
+      } catch (e) {
+        console.error('loadVersions failed', e);
+        container.innerHTML = '<p class="error">Network error loading versions</p>';
+      }
     }
 
     async function loadClients() {
-      const res = await api('/api/v1/clients');
-      const data = await res.json();
       const list = document.getElementById('clientList');
-      list.innerHTML = '';
-      if (!data.clients || data.clients.length === 0) {
-        list.innerHTML = '<p>No clients</p>';
-        return;
-      }
-      const active = data.clients.filter((c) => !c.revokedAt);
-      const revoked = data.clients.filter((c) => c.revokedAt);
-
-      function renderClient(c, actions) {
-        const div = document.createElement('div');
-        div.className = 'memory-item';
-        div.innerHTML = '<strong>' + escapeHtml(c.name) + '</strong> — ' + c.scopes.join(', ') + ' — max ' + c.maxSensitivity + '<br><div style="font-size:0.8rem;color:var(--muted)">' + c.id + '</div>';
-        if (actions) {
-          const tokenBtn = document.createElement('button');
-          tokenBtn.textContent = 'Token';
-          tokenBtn.onclick = () => generateClientToken(c.id);
-          div.appendChild(tokenBtn);
-          const revokeBtn = document.createElement('button');
-          revokeBtn.className = 'danger';
-          revokeBtn.textContent = 'Revoke';
-          revokeBtn.onclick = () => revokeClient(c.id);
-          div.appendChild(revokeBtn);
-
-          const oauthDiv = document.createElement('div');
-          oauthDiv.style.marginTop = '0.5rem';
-          oauthDiv.innerHTML = '<label style="font-size:0.75rem;color:var(--muted)">Redirect URIs (OAuth)</label>' +
-            '<input id="redirect-' + c.id + '" value="' + escapeHtml((c.redirectUris || []).join(', ')) + '" placeholder="https://chatgpt.com/auth/callback">';
-          const saveBtn = document.createElement('button');
-          saveBtn.textContent = 'Save URIs';
-          saveBtn.onclick = () => updateClientOAuth(c.id);
-          oauthDiv.appendChild(saveBtn);
-          const secretBtn = document.createElement('button');
-          secretBtn.textContent = 'Generate secret';
-          secretBtn.onclick = () => generateClientSecret(c.id);
-          oauthDiv.appendChild(secretBtn);
-          div.appendChild(oauthDiv);
-
-          const pre = document.createElement('pre');
-          pre.id = 'token-' + c.id;
-          pre.style.display = 'none';
-          pre.style.wordBreak = 'break-all';
-          pre.style.fontSize = '0.75rem';
-          pre.style.background = '#0f172a';
-          pre.style.color = '#e2e8f0';
-          pre.style.padding = '0.5rem';
-          pre.style.borderRadius = '0.375rem';
-          pre.style.marginTop = '0.5rem';
-          div.appendChild(pre);
-        } else {
-          const span = document.createElement('span');
-          span.className = 'tag';
-          span.textContent = 'REVOKED';
-          div.appendChild(span);
+      try {
+        const res = await api('/api/v1/clients');
+        const data = await res.json();
+        list.innerHTML = '';
+        if (!res.ok) {
+          list.innerHTML = '<p class="error">' + escapeHtml(data.error || 'Error loading clients') + '</p>';
+          return;
         }
-        return div;
-      }
-
-      for (const c of active) {
-        list.appendChild(renderClient(c, true));
-      }
-      if (revoked.length > 0) {
-        const sep = document.createElement('h3');
-        sep.textContent = 'Revoked';
-        sep.style.marginTop = '1.5rem';
-        sep.style.color = 'var(--muted)';
-        list.appendChild(sep);
-        for (const c of revoked) {
-          list.appendChild(renderClient(c, false));
+        if (!data.clients || data.clients.length === 0) {
+          list.innerHTML = '<p>No clients</p>';
+          return;
         }
+        const active = data.clients.filter((c) => !c.revokedAt);
+        const revoked = data.clients.filter((c) => c.revokedAt);
+
+        function renderClient(c, actions) {
+          const div = document.createElement('div');
+          div.className = 'memory-item';
+          div.innerHTML = '<strong>' + escapeHtml(c.name) + '</strong> — ' + escapeHtml((c.scopes || []).join(', ')) + ' — max ' + escapeHtml(c.maxSensitivity) + '<br><div style="font-size:0.8rem;color:var(--muted)">' + escapeHtml(c.id) + '</div>';
+          if (actions) {
+            const tokenBtn = document.createElement('button');
+            tokenBtn.textContent = 'Token';
+            tokenBtn.onclick = () => generateClientToken(c.id);
+            div.appendChild(tokenBtn);
+            const revokeBtn = document.createElement('button');
+            revokeBtn.className = 'danger';
+            revokeBtn.textContent = 'Revoke';
+            revokeBtn.onclick = () => revokeClient(c.id);
+            div.appendChild(revokeBtn);
+
+            const oauthDiv = document.createElement('div');
+            oauthDiv.style.marginTop = '0.5rem';
+            oauthDiv.innerHTML = '<label style="font-size:0.75rem;color:var(--muted)">Redirect URIs (OAuth)</label>' +
+              '<input id="redirect-' + escapeHtml(c.id) + '" value="' + escapeHtml((c.redirectUris || []).join(', ')) + '" placeholder="https://chatgpt.com/auth/callback">';
+            const saveBtn = document.createElement('button');
+            saveBtn.textContent = 'Save URIs';
+            saveBtn.onclick = () => updateClientOAuth(c.id);
+            oauthDiv.appendChild(saveBtn);
+            const secretBtn = document.createElement('button');
+            secretBtn.textContent = 'Generate secret';
+            secretBtn.onclick = () => generateClientSecret(c.id);
+            oauthDiv.appendChild(secretBtn);
+            div.appendChild(oauthDiv);
+
+            const pre = document.createElement('pre');
+            pre.id = 'token-' + c.id;
+            pre.style.display = 'none';
+            pre.style.wordBreak = 'break-all';
+            pre.style.fontSize = '0.75rem';
+            pre.style.background = '#0f172a';
+            pre.style.color = '#e2e8f0';
+            pre.style.padding = '0.5rem';
+            pre.style.borderRadius = '0.375rem';
+            pre.style.marginTop = '0.5rem';
+            div.appendChild(pre);
+          } else {
+            const span = document.createElement('span');
+            span.className = 'tag';
+            span.textContent = 'REVOKED';
+            div.appendChild(span);
+          }
+          return div;
+        }
+
+        for (const c of active) {
+          list.appendChild(renderClient(c, true));
+        }
+        if (revoked.length > 0) {
+          const sep = document.createElement('h3');
+          sep.textContent = 'Revoked';
+          sep.style.marginTop = '1.5rem';
+          sep.style.color = 'var(--muted)';
+          list.appendChild(sep);
+          for (const c of revoked) {
+            list.appendChild(renderClient(c, false));
+          }
+        }
+      } catch (e) {
+        console.error('loadClients failed', e);
+        list.innerHTML = '<p class="error">Network error loading clients</p>';
       }
     }
 
@@ -469,46 +515,81 @@ const HTML = `<!DOCTYPE html>
     }
 
     async function createClient() {
+      const name = document.getElementById('clientName').value.trim();
+      const scopes = document.getElementById('clientScopes').value.split(',').map(s => s.trim()).filter(Boolean);
+      if (!name) { alert('Client name is required'); return; }
+      if (scopes.length === 0) { alert('At least one scope is required'); return; }
       const body = {
-        name: document.getElementById('clientName').value,
+        name,
         description: document.getElementById('clientDescription').value,
-        scopes: document.getElementById('clientScopes').value.split(',').map(s => s.trim()).filter(Boolean),
+        scopes,
         maxSensitivity: document.getElementById('clientMaxSensitivity').value,
         redirectUris: document.getElementById('clientRedirectUris').value.split(',').map(s => s.trim()).filter(Boolean),
       };
-      await api('/api/v1/clients', { method: 'POST', body: JSON.stringify(body) });
+      const res = await api('/api/v1/clients', { method: 'POST', body: JSON.stringify(body) });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert('Error creating client: ' + (data.error || res.status));
+        return;
+      }
+      document.getElementById('clientName').value = '';
+      document.getElementById('clientDescription').value = '';
+      document.getElementById('clientRedirectUris').value = '';
       loadClients();
     }
 
     async function updateClientOAuth(id) {
-      const uris = document.getElementById('redirect-' + id).value.split(',').map(s => s.trim()).filter(Boolean);
+      const input = document.getElementById('redirect-' + id);
+      if (!input) return;
+      const uris = input.value.split(',').map(s => s.trim()).filter(Boolean);
       const res = await api('/api/v1/clients/' + id + '/oauth', { method: 'PATCH', body: JSON.stringify({ redirectUris: uris }) });
-      if (!res.ok) { alert('Error saving URIs'); return; }
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert('Error saving URIs: ' + (data.error || res.status));
+        return;
+      }
       loadClients();
     }
 
     async function generateClientSecret(id) {
-      const res = await api('/api/v1/clients/' + id + '/secret', { method: 'POST' });
-      const data = await res.json();
       const el = document.getElementById('token-' + id);
-      if (data.clientSecret) {
-        el.textContent = 'Client ID: ' + data.clientId + '\\nClient Secret: ' + data.clientSecret;
-      } else {
-        el.textContent = 'Error: ' + (data.error || 'unknown');
+      try {
+        const res = await api('/api/v1/clients/' + id + '/secret', { method: 'POST' });
+        const data = await res.json();
+        if (data.clientSecret) {
+          el.textContent = 'Client ID: ' + data.clientId + '\\nClient Secret: ' + data.clientSecret;
+        } else {
+          el.textContent = 'Error: ' + (data.error || 'unknown');
+        }
+        el.style.display = 'block';
+      } catch (e) {
+        console.error('generateClientSecret failed', e);
+        el.textContent = 'Network error generating secret';
+        el.style.display = 'block';
       }
-      el.style.display = 'block';
     }
 
     async function revokeClient(id) {
       if (!confirm('Revoke access?')) return;
-      await api('/api/v1/clients/' + id + '/revoke', { method: 'POST' });
-      loadClients();
+      try {
+        await api('/api/v1/clients/' + id + '/revoke', { method: 'POST' });
+        loadClients();
+      } catch (e) {
+        console.error('revokeClient failed', e);
+        alert('Network error revoking client');
+      }
     }
 
     async function loadAudit() {
-      const res = await api('/api/v1/audit');
-      const data = await res.json();
-      document.getElementById('auditList').textContent = JSON.stringify(data.logs, null, 2);
+      const el = document.getElementById('auditList');
+      try {
+        const res = await api('/api/v1/audit');
+        const data = await res.json();
+        el.textContent = JSON.stringify(data.logs, null, 2);
+      } catch (e) {
+        console.error('loadAudit failed', e);
+        el.textContent = 'Network error loading audit logs';
+      }
     }
 
     async function purgeAudit() {
