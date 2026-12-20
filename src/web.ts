@@ -163,11 +163,9 @@ const HTML = `<!DOCTYPE html>
   </main>
 
   <script>
-    console.log('[PMOS] panel script start');
     let currentMemory = null;
     let token = localStorage.getItem('pmos_token') || '';
     const memoryCache = {};
-    console.log('[PMOS] initial token length', token.length);
 
     function api(path, opts = {}) {
       const headers = { ...opts.headers, 'Content-Type': 'application/json' };
@@ -184,31 +182,25 @@ const HTML = `<!DOCTYPE html>
     }
 
     function consumeSessionToken() {
-      console.log('[PMOS] consumeSessionToken called, search:', location.search.length);
       try {
         const params = new URLSearchParams(location.search);
         const session = params.get('session');
-        console.log('[PMOS] session param present:', !!session);
         if (session) {
           localStorage.setItem('pmos_token', session);
           token = session;
-          console.log('[PMOS] token stored, length', token.length);
           params.delete('session');
           const newUrl = location.pathname + (params.toString() ? '?' + params.toString() : '') + location.hash;
           history.replaceState(null, '', newUrl);
-          console.log('[PMOS] url cleaned');
         }
       } catch (e) {
-        console.error('[PMOS] Failed to consume session token', e);
+        console.error('Failed to consume session token', e);
       }
     }
 
     async function checkAuth() {
-      console.log('[PMOS] checkAuth called, token length', token.length);
       const loginPrompt = document.getElementById('loginPrompt');
       try {
         const res = await api('/api/v1/me');
-        console.log('[PMOS] /api/v1/me status', res.status);
         if (res.ok) {
           loginPrompt.classList.add('hidden');
           document.getElementById('mcpUrl').textContent = location.origin + '/mcp';
@@ -220,11 +212,15 @@ const HTML = `<!DOCTYPE html>
           token = '';
         }
         loginPrompt.classList.remove('hidden');
-        loginPrompt.querySelector('p').textContent = 'You are not signed in. ' + (res.status === 401 ? 'Session expired. ' : '') + 'Sign in with GitHub to manage your memory.';
+        const p = loginPrompt.querySelector('p');
+        if (p) {
+          p.textContent = 'You are not signed in. ' + (res.status === 401 ? 'Session expired. ' : '') + 'Sign in with GitHub to manage your memory.';
+        }
       } catch (e) {
-        console.error('[PMOS] Auth check failed', e);
+        console.error('Auth check failed', e);
         loginPrompt.classList.remove('hidden');
-        loginPrompt.querySelector('p').textContent = 'Network error. Please reload and try again.';
+        const p = loginPrompt.querySelector('p');
+        if (p) p.textContent = 'Network error. Please reload and try again.';
       }
     }
 
@@ -235,25 +231,35 @@ const HTML = `<!DOCTYPE html>
     }
 
     async function loadMemories() {
-      const params = new URLSearchParams();
-      ['Namespace','Category','Subcategory','Key'].forEach(k => {
-        const v = document.getElementById('search' + k).value;
-        if (v) params.set(k.toLowerCase().replace('namespace','namespace').replace('key','logicalKey'), v);
-      });
-      const s = document.getElementById('searchSensitivity').value; if (s) params.set('sensitivityLevel', s);
-      const st = document.getElementById('searchStatus').value; if (st) params.set('status', st);
-      const res = await api('/api/v1/memories?' + params.toString());
-      const data = await res.json();
       const list = document.getElementById('memoryList');
-      const items = data.items || [];
-      for (const m of items) memoryCache[m.id] = m;
-      list.innerHTML = items.map(m => {
-        return '<div class="memory-item" onclick="showDetailId(' + JSON.stringify(m.id) + ')">' +
-          '<div class="row"><strong>' + escapeHtml(m.title) + '</strong><span class="sensitivity-' + m.sensitivityLevel + '">' + m.sensitivityLevel + '</span></div>' +
-          '<div>' + escapeHtml(m.namespace) + ' / ' + escapeHtml(m.category) + ' / ' + escapeHtml(m.subcategory) + ' / ' + escapeHtml(m.logicalKey) + '</div>' +
-          '<div>' + (m.tags || []).map(t => '<span class="tag">' + escapeHtml(t) + '</span>').join('') + '</div>' +
-          '</div>';
-      }).join('') || '<p>No results</p>';
+      try {
+        const params = new URLSearchParams();
+        ['Namespace','Category','Subcategory','Key'].forEach(k => {
+          const v = document.getElementById('search' + k).value;
+          if (v) params.set(k.toLowerCase().replace('namespace','namespace').replace('key','logicalKey'), v);
+        });
+        const s = document.getElementById('searchSensitivity').value; if (s) params.set('sensitivityLevel', s);
+        const st = document.getElementById('searchStatus').value; if (st) params.set('status', st);
+        const res = await api('/api/v1/memories?' + params.toString());
+        const data = await res.json();
+        if (!res.ok) {
+          list.innerHTML = '<p class="error">' + escapeHtml(data.error || 'Error loading memories') + '</p>';
+          return;
+        }
+        const items = data.items || [];
+        for (const m of items) memoryCache[m.id] = m;
+        list.innerHTML = items.map(m => {
+          const safeId = escapeHtml(m.id).replace(/'/g, '&#39;');
+          return '<div class="memory-item" onclick="showDetailId(\'' + safeId + '\')">' +
+            '<div class="row"><strong>' + escapeHtml(m.title) + '</strong><span class="sensitivity-' + escapeHtml(m.sensitivityLevel) + '">' + escapeHtml(m.sensitivityLevel) + '</span></div>' +
+            '<div>' + escapeHtml(m.namespace) + ' / ' + escapeHtml(m.category) + ' / ' + escapeHtml(m.subcategory) + ' / ' + escapeHtml(m.logicalKey) + '</div>' +
+            '<div>' + (m.tags || []).map(t => '<span class="tag">' + escapeHtml(t) + '</span>').join('') + '</div>' +
+            '</div>';
+        }).join('') || '<p>No results</p>';
+      } catch (e) {
+        console.error('loadMemories failed', e);
+        list.innerHTML = '<p class="error">Network error loading memories</p>';
+      }
     }
 
     function showDetailId(id) {
@@ -280,15 +286,15 @@ const HTML = `<!DOCTYPE html>
     function editCurrent() {
       if (!currentMemory) return;
       document.getElementById('editorTitle').textContent = 'Edit memory';
-      document.getElementById('editId').value = currentMemory.id;
-      document.getElementById('editNamespace').value = currentMemory.namespace;
-      document.getElementById('editCategory').value = currentMemory.category;
-      document.getElementById('editSubcategory').value = currentMemory.subcategory;
-      document.getElementById('editLogicalKey').value = currentMemory.logicalKey;
-      document.getElementById('editTitle').value = currentMemory.title;
+      document.getElementById('editId').value = currentMemory.id || '';
+      document.getElementById('editNamespace').value = currentMemory.namespace || '';
+      document.getElementById('editCategory').value = currentMemory.category || '';
+      document.getElementById('editSubcategory').value = currentMemory.subcategory || '';
+      document.getElementById('editLogicalKey').value = currentMemory.logicalKey || '';
+      document.getElementById('editTitle').value = currentMemory.title || '';
       document.getElementById('editSource').value = currentMemory.source || '';
-      document.getElementById('editSensitivity').value = currentMemory.sensitivityLevel;
-      document.getElementById('editConfidence').value = currentMemory.confidenceLevel;
+      document.getElementById('editSensitivity').value = currentMemory.sensitivityLevel || 'medium';
+      document.getElementById('editConfidence').value = currentMemory.confidenceLevel == null ? 1 : currentMemory.confidenceLevel;
       document.getElementById('editTags').value = (currentMemory.tags || []).join(', ');
       document.getElementById('editContent').value = typeof currentMemory.content === 'string' ? currentMemory.content : JSON.stringify(currentMemory.content, null, 2);
       document.getElementById('btnDelete').classList.remove('hidden');
