@@ -165,6 +165,7 @@ const HTML = `<!DOCTYPE html>
   <script>
     let currentMemory = null;
     let token = localStorage.getItem('pmos_token') || '';
+    const memoryCache = {};
 
     function api(path, opts = {}) {
       return fetch(path, { ...opts, headers: { ...opts.headers, 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' } });
@@ -207,14 +208,20 @@ const HTML = `<!DOCTYPE html>
       const data = await res.json();
       const list = document.getElementById('memoryList');
       const items = data.items || [];
+      for (const m of items) memoryCache[m.id] = m;
       list.innerHTML = items.map(m => {
-        const safe = JSON.stringify(m).replace(/'/g, '&#39;');
-        return '<div class="memory-item" onclick="showDetail(' + safe + ')">' +
+        return '<div class="memory-item" onclick="showDetailId(' + JSON.stringify(m.id) + ')">' +
           '<div class="row"><strong>' + escapeHtml(m.title) + '</strong><span class="sensitivity-' + m.sensitivityLevel + '">' + m.sensitivityLevel + '</span></div>' +
           '<div>' + escapeHtml(m.namespace) + ' / ' + escapeHtml(m.category) + ' / ' + escapeHtml(m.subcategory) + ' / ' + escapeHtml(m.logicalKey) + '</div>' +
           '<div>' + (m.tags || []).map(t => '<span class="tag">' + escapeHtml(t) + '</span>').join('') + '</div>' +
           '</div>';
       }).join('') || '<p>No results</p>';
+    }
+
+    function showDetailId(id) {
+      const memory = memoryCache[id];
+      if (!memory) return;
+      showDetail(memory);
     }
 
     function showDetail(memory) {
