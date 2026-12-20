@@ -168,7 +168,9 @@ const HTML = `<!DOCTYPE html>
     const memoryCache = {};
 
     function api(path, opts = {}) {
-      return fetch(path, { ...opts, headers: { ...opts.headers, 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' } });
+      const headers = { ...opts.headers, 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      return fetch(path, { ...opts, credentials: 'same-origin', headers });
     }
 
     function showSection(id) {
@@ -180,7 +182,7 @@ const HTML = `<!DOCTYPE html>
     }
 
     async function checkAuth() {
-      const res = await api('/api/v1/me');
+      const res = await fetch('/auth/me', { credentials: 'same-origin' });
       if (res.ok) {
         document.getElementById('loginPrompt').classList.add('hidden');
         document.getElementById('mcpUrl').textContent = location.origin + '/mcp';
